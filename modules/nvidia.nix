@@ -29,8 +29,8 @@
     services.xserver.videoDrivers = [ "nvidia" ];
 
     environment.systemPackages = [
-      pkgs.nvtopPackages.nvidia
-      pkgs.nvtopPackages.intel
+      pkgs.nvtop.nvidia
+      pkgs.nvtop.intel
       # OBS with NVIDIA CUDA/NVENC support.
       (pkgs.obs-studio.override {
         cudaSupport = true;
