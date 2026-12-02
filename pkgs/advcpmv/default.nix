@@ -11,7 +11,7 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "advcpmv";
-  version = "0.9";
+  version = "1.0";
 
   src = fetchurl {
     url = "https://ftp.gnu.org/gnu/coreutils/coreutils-9.11.tar.xz";
@@ -20,9 +20,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   patches = [
     (fetchurl {
-      name = "advcpmv-0.9-9.11.patch";
-      url = "https://raw.githubusercontent.com/jarun/advcpmv/master/advcpmv-0.9-9.11.patch";
-      hash = "sha256-VCR7Vy8BXqd1Dc4ayORdoHc2cW1iv8PyZzWRbLHAQm8=";
+      name = "advcpmv-1.0-9.11.patch";
+      url = "https://raw.githubusercontent.com/jarun/advcpmv/master/advcpmv-1.0-9.11.patch";
+      hash = "sha256-j/r7OmJay6gLwXhHg6nHsnslRpKQ+D8i518ujIwyCAQ=";
     })
   ];
 
