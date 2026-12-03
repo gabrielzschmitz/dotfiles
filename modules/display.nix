@@ -114,7 +114,9 @@
           lib.concatStringsSep "\n" ([ command ] ++ lib.optionals (framebuffer != null) [ command ])
         );
 
-      externalNames = map (output: output.name) (lib.filter (output: output.external) config.my.display.outputs);
+      externalNames = map (output: output.name) (
+        lib.filter (output: output.external) config.my.display.outputs
+      );
 
       # Apply the full layout only when every external output is connected;
       # otherwise apply the fallback layout so only the internal panel is used.
@@ -283,6 +285,10 @@
                 2>&1 &
               ${startPicom}
 
+              # Ly does not run setupCommands itself. Apply the NVIDIA PRIME
+              # provider setup before the output layout so reverse-PRIME
+              # outputs such as eDP-1-1 exist.
+              ${config.services.xserver.displayManager.setupCommands}
               ${xrandrPrimary}
               ${pkgs.xwallpaper}/bin/xwallpaper --zoom "${config.my.wallpaper}" &
 

@@ -26,6 +26,12 @@
       };
     };
 
+    # The 620 series NVIDIA X driver dlopens libnvidia-allocator.so.1 to
+    # expose PRIME source-output capabilities. Ly only re-exports the
+    # display-manager service environment into the X wrapper, so put the
+    # graphics driver path there or the internal panel stays unavailable.
+    systemd.services.display-manager.environment.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+
     services.xserver.videoDrivers = [ "nvidia" ];
 
     environment.systemPackages = [
