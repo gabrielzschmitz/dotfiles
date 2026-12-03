@@ -35,6 +35,8 @@
         gotools
         golangci-lint
         ruff
+        rust-analyzer
+        rustfmt
         stylua
         prettier
         shfmt

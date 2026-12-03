@@ -1103,6 +1103,35 @@ do
 	})
 
 	----------------------------------------------------------------------
+	-- RUST
+	----------------------------------------------------------------------
+
+	vim.lsp.config("rust_analyzer", {
+		capabilities = capabilities,
+
+		filetypes = {
+			"rust",
+		},
+
+		root_markers = {
+			"Cargo.toml",
+			"Cargo.lock",
+			".git",
+		},
+
+		settings = {
+			["rust-analyzer"] = {
+				cargo = {
+					allFeatures = true,
+				},
+				check = {
+					command = "clippy",
+				},
+			},
+		},
+	})
+
+	----------------------------------------------------------------------
 	-- ENABLE LSP SERVERS
 	----------------------------------------------------------------------
 
@@ -1117,6 +1146,7 @@ do
 		"golangci_lint_ls",
 		"ruff",
 		"bashls",
+		"rust_analyzer",
 	})
 
 	-- Configure omnifunc for buffers attached to an LSP client
@@ -1188,6 +1218,11 @@ require("conform").setup({
 		-- Python
 		python = {
 			"ruff_format",
+		},
+
+		-- Rust
+		rust = {
+			"rustfmt",
 		},
 
 		-- Web
