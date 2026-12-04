@@ -40,6 +40,7 @@
         tor-browser
         ungoogled-chromium
         qalculate-gtk
+        butterfly
       ];
 
       home.activation.copyWall = config.lib.dag.entryAfter [ "writeBoundary" ] ''
