@@ -36,10 +36,19 @@
 
     environment.systemPackages = [
       pkgs.nvtop
-      # OBS with NVIDIA CUDA/NVENC support.
-      (pkgs.obs-studio.override {
-        cudaSupport = true;
-      })
+      # OBS with NVIDIA CUDA/NVENC support and multi-stream output.
+      (pkgs.wrapOBS.override
+        {
+          obs-studio = pkgs.obs-studio.override { cudaSupport = true; };
+        }
+        {
+          plugins = [
+            (pkgs.obs-studio-plugins.obs-multi-rtmp.override {
+              obs-studio = pkgs.obs-studio.override { cudaSupport = true; };
+            })
+          ];
+        }
+      )
     ];
 
     # Alternate boot entry for keeping the desktop on the Intel iGPU and
