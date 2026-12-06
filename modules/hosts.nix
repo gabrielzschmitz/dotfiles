@@ -163,6 +163,7 @@ in
 
   flake.nixosConfigurations.machine = mkHost self.modules.nixos.machine [
     self.modules.nixos.desktop
+    self.modules.nixos.obs
     self.modules.nixos.nvidia
     self.modules.nixos.steam
     self.modules.nixos.damx
