@@ -310,7 +310,7 @@
         },
         {
             "prev_ver": 553648131,
-            "name": "Scene",
+            "name": "RECORD",
             "uuid": "a6718547-180b-42a3-ac85-fa4abb1c3b04",
             "id": "scene",
             "versioned_id": "scene",
@@ -777,7 +777,7 @@
     "groups": [],
     "scene_order": [
         {
-            "name": "Scene"
+            "name": "RECORD"
         },
         {
             "name": "STREAM"
