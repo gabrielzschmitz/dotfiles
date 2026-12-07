@@ -36,6 +36,9 @@
         golangci-lint
         ruff
         rust-analyzer
+        cargo
+        clippy
+        rustc
         rustfmt
         stylua
         prettier

@@ -86,7 +86,7 @@ vim.g.maplocalleader = " "
 vim.opt.number = true
 vim.opt.relativenumber = true
 
--- Use spaces instead of tabs; set indentation width to 2 spaces
+-- Use spaces instead of tabs; Rust uses its standard 4-space indentation
 vim.opt.expandtab = true
 vim.opt.shiftwidth = 2
 vim.opt.tabstop = 2
@@ -95,10 +95,12 @@ vim.opt.softtabstop = 2
 -- Apply indentation settings locally to every buffer
 vim.api.nvim_create_autocmd("Filetype", {
 	callback = function()
+		local width = vim.bo.filetype == "rust" and 4 or 2
+
 		vim.opt_local.expandtab = true
-		vim.opt_local.shiftwidth = 2
-		vim.opt_local.tabstop = 2
-		vim.opt_local.softtabstop = 2
+		vim.opt_local.shiftwidth = width
+		vim.opt_local.tabstop = width
+		vim.opt_local.softtabstop = width
 	end,
 })
 
@@ -1123,6 +1125,12 @@ do
 			["rust-analyzer"] = {
 				cargo = {
 					allFeatures = true,
+					buildScripts = {
+						enable = true,
+					},
+				},
+				procMacro = {
+					enable = true,
 				},
 				check = {
 					command = "clippy",
