@@ -265,6 +265,7 @@ local plugins = {
 
 	-- LSP
 	{ src = gh("neovim/nvim-lspconfig") },
+	{ src = gh("j-hui/fidget.nvim") },
 
 	-- FORMATTING
 	{ src = gh("stevearc/conform.nvim") },
@@ -298,6 +299,35 @@ local plugins = {
 vim.pack.add(plugins, {
 	confirm = false,
 	load = true,
+})
+
+require("fidget").setup({
+	progress = {
+		notification_group = function(msg)
+			return string.format("%s:%s", msg.lsp_client.name, msg.title or "progress")
+		end,
+		display = {
+			done_ttl = 2,
+			done_icon = "✓",
+			progress_icon = { "dots" },
+			format_group_name = function(group)
+				return tostring(group):match("^[^:]+:(.*)$") or tostring(group)
+			end,
+		},
+	},
+	notification = {
+		override_vim_notify = true,
+		filter = vim.log.levels.INFO,
+		window = {
+			border = "none",
+			winblend = 100,
+			align = "bottom",
+			h_align = "right",
+		},
+		view = {
+			group_separator = false,
+		},
+	},
 })
 
 -- ============================================================================
@@ -1157,11 +1187,20 @@ do
 		"rust_analyzer",
 	})
 
-	-- Configure omnifunc for buffers attached to an LSP client
-	-- This connects Neovim's built-in completion interface to MiniCompletion
+	-- Notify once when each LSP client attaches, even if it reports no progress
+	local notified_clients = {}
+
+	-- Configure completion and show a success notification for each LSP client
 	vim.api.nvim_create_autocmd("LspAttach", {
 		callback = function(args)
 			local client = vim.lsp.get_client_by_id(args.data.client_id)
+
+			if client and not notified_clients[client.id] then
+				notified_clients[client.id] = true
+				vim.notify(client.name .. " attached ✓", vim.log.levels.INFO, {
+					title = "LSP",
+				})
+			end
 
 			if client and client:supports_method("textDocument/completion") then
 				vim.bo[args.buf].omnifunc = "v:lua.MiniCompletion.completefunc_lsp"
