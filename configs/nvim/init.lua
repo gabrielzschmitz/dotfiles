@@ -1732,8 +1732,23 @@ end
 
 local map = vim.keymap.set
 
+-- Close the current tab or buffer with :q; keep native quit behavior for the last buffer
+vim.cmd(
+	[[cnoreabbrev <expr> q getcmdtype() == ':' && getcmdline() ==# 'q' ? (tabpagenr('$') > 1 ? 'tabclose' : len(getbufinfo({'buflisted': 1})) > 1 ? 'bdelete' : 'q') : 'q']]
+)
+
 -- Save the current buffer in Normal, Insert, and Visual modes
 map({ "n", "i", "v" }, "<C-s>", "<cmd>w<cr>")
+
+-- Switch between file buffers shown in MiniTabline
+map("n", "]b", "<cmd>bnext<cr>", { desc = "Next buffer" })
+map("n", "[b", "<cmd>bprevious<cr>", { desc = "Previous buffer" })
+
+-- Switch between actual tabpages and close or create a tabpage
+map("n", "]t", "<cmd>tabnext<cr>", { desc = "Next tabpage" })
+map("n", "[t", "<cmd>tabprevious<cr>", { desc = "Previous tabpage" })
+map("n", "<leader>tc", "<cmd>tabclose<cr>", { desc = "Close tab" })
+map("n", "<leader>tn", "<cmd>tabnew<cr>", { desc = "New tab" })
 
 -- Use ; as a shortcut for entering command-line mode
 map("n", ";", ":", { desc = "CMD enter command mode" })
