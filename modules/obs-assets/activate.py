@@ -8,7 +8,8 @@ from pathlib import Path
 
 
 assets = Path(sys.argv[1])
-config = Path(sys.argv[2])
+stream_layout = Path(sys.argv[2])
+config = Path(sys.argv[3])
 basic = config / "basic"
 profile = basic / "profiles" / "Untitled"
 scenes = basic / "scenes"
@@ -37,6 +38,200 @@ def restream_chat_url(collection):
         if source.get("name") == "Restream Chat":
             return source.get("settings", {}).get("url", "")
     return ""
+
+
+def configure_stream_layout(collection):
+    sources = collection.setdefault("sources", [])
+    layout_uuid = "042dafc0-5ef5-4db4-b250-9884d5fb44a1"
+    title_uuid = "23daef65-b837-4bdb-92fb-c411fc83500f"
+    layout = next(
+        (source for source in sources if source.get("name") == "Stream Layout"),
+        None,
+    )
+    if layout is None:
+        layout = {
+            "prev_ver": 553648131,
+            "name": "Stream Layout",
+            "uuid": layout_uuid,
+            "id": "image_source",
+            "versioned_id": "image_source",
+            "settings": {"file": str(stream_layout), "unload": False},
+            "mixers": 0,
+            "sync": 0,
+            "flags": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": True,
+            "muted": False,
+            "push-to-mute": False,
+            "push-to-mute-delay": 0,
+            "push-to-talk": False,
+            "push-to-talk-delay": 0,
+            "hotkeys": {},
+            "deinterlace_mode": 0,
+            "deinterlace_field_order": 0,
+            "monitoring_type": 0,
+            "monitoring_enabled": False,
+            "private_settings": {},
+        }
+        sources.append(layout)
+    else:
+        layout.setdefault("settings", {})["file"] = str(stream_layout)
+
+    title = next(
+        (source for source in sources if source.get("name") == "Stream Title"),
+        None,
+    )
+    if title is None:
+        title = {
+            "prev_ver": 553648131,
+            "name": "Stream Title",
+            "uuid": title_uuid,
+            "id": "text_ft2_source",
+            "versioned_id": "text_ft2_source",
+            "settings": {
+                "text": "ADVENT OF CODE - DIA 06",
+                "font": {
+                    "face": "FreeSerif",
+                    "size": 55,
+                    "flags": 1,
+                },
+                "color1": 4291616742,
+                "color2": 4291616742,
+                "outline": False,
+                "extents": False,
+            },
+            "mixers": 0,
+            "sync": 0,
+            "flags": 0,
+            "volume": 1.0,
+            "balance": 0.5,
+            "enabled": True,
+            "muted": False,
+            "push-to-mute": False,
+            "push-to-mute-delay": 0,
+            "push-to-talk": False,
+            "push-to-talk-delay": 0,
+            "hotkeys": {},
+            "deinterlace_mode": 0,
+            "deinterlace_field_order": 0,
+            "monitoring_type": 0,
+            "monitoring_enabled": False,
+            "private_settings": {},
+        }
+        sources.append(title)
+    title.setdefault("settings", {}).update(
+        {
+            "text": "ADVENT OF CODE - DIA 06",
+            "font": {"face": "FreeSerif", "size": 55, "flags": 1},
+            "color1": 4291616742,
+            "color2": 4291616742,
+            "outline": False,
+            "extents": False,
+        }
+    )
+
+    scene = next(
+        source
+        for source in sources
+        if source.get("name") == "STREAM" and source.get("id") == "scene"
+    )
+    items = scene["settings"]["items"]
+    canvas = {"x": 1920.0, "y": 1080.0}
+    items[:] = [
+        item
+        for item in items
+        if item.get("name") not in {"Background", "Chat Background"}
+    ]
+    if not any(item.get("name") == "Stream Layout" for item in items):
+        template = items[0]
+        background = dict(template)
+        background.update(
+            {
+                "name": "Stream Layout",
+                "source_uuid": layout_uuid,
+                "visible": True,
+                "locked": True,
+                "id": max(item.get("id", 0) for item in items) + 1,
+                "pos": {"x": 0.0, "y": 0.0},
+                "pos_rel": {"x": -1.7777778, "y": -1.0},
+                "scale_ref": canvas,
+                "scale": {"x": 1.0, "y": 1.0},
+                "scale_rel": {"x": 1.0, "y": 1.0},
+                "bounds_type": 0,
+                "bounds_align": 0,
+                "bounds": {"x": 0.0, "y": 0.0},
+                "bounds_rel": {"x": 0.0, "y": 0.0},
+            }
+        )
+        items.insert(0, background)
+
+    transforms = {
+        "Display": (66.315, 163.710, 1342.004, 754.878),
+        "Webcam": (1485.226, 793.711, 386.922, 217.643),
+        "Restream Chat": (1508.25, 131.581, 338.5, 566.169),
+    }
+    display = next(
+        source for source in sources if source.get("name") == "Display"
+    )
+    display.setdefault("settings", {})["show_cursor"] = True
+    display["filters"] = [
+        item
+        for item in display.get("filters", [])
+        if item.get("name") != "Desktop Cursor Clip"
+    ]
+    for item in items:
+        if item.get("name") not in transforms:
+            continue
+        x, y, width, height = transforms[item["name"]]
+        item.update(
+            {
+                "pos": {"x": x, "y": y},
+                "pos_rel": {
+                    "x": x / 540.0 - 1920.0 / 1080.0,
+                    "y": y / 540.0 - 1.0,
+                },
+                "scale_ref": canvas,
+                "bounds_type": 2 if item["name"] == "Webcam" else 1,
+                "bounds_align": 0,
+                "bounds": {"x": width, "y": height},
+                "bounds_rel": {"x": width / 540.0, "y": height / 540.0},
+                "scale": {"x": 1.0, "y": 1.0},
+                "scale_rel": {"x": 1.0, "y": 1.0},
+                "crop_left": 0,
+                "crop_top": 0,
+                "crop_right": 0,
+                "crop_bottom": 0,
+            }
+        )
+    if not any(item.get("name") == "Stream Title" for item in items):
+        title_item = dict(items[0])
+        title_item.update(
+            {
+                "name": "Stream Title",
+                "source_uuid": title_uuid,
+                "visible": True,
+                "locked": False,
+                "id": max(item.get("id", 0) for item in items) + 1,
+            }
+        )
+        items.append(title_item)
+    title_item = next(item for item in items if item.get("name") == "Stream Title")
+    title_item.update(
+        {
+            "pos": {"x": 41.0, "y": 42.0},
+            "pos_rel": {"x": -1.701851845, "y": -0.922222197},
+            "scale_ref": canvas,
+            "scale": {"x": 0.787921369, "y": 0.779999971},
+            "scale_rel": {"x": 0.787921369, "y": 0.779999971},
+            "bounds_type": 0,
+            "bounds_align": 0,
+            "bounds": {"x": 0.0, "y": 0.0},
+            "bounds_rel": {"x": 0.0, "y": 0.0},
+        }
+    )
+    chat = next(source for source in sources if source.get("name") == "Restream Chat")
+    chat["settings"].update({"width": 480, "height": 800})
 
 
 def update_basic_section(path, values):
@@ -82,6 +277,7 @@ secrets.mkdir(mode=0o700, parents=True, exist_ok=True)
 os.chmod(secrets, 0o700)
 
 collection = load_json(assets / "scenes" / collection_name)
+configure_stream_layout(collection)
 if not chat_secret_path.exists() and collection_path.exists():
     current_url = restream_chat_url(load_json(collection_path))
     if current_url:
