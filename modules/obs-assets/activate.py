@@ -8,7 +8,7 @@ from pathlib import Path
 
 
 assets = Path(sys.argv[1])
-stream_layout = Path(sys.argv[2])
+sync_script = Path(sys.argv[2])
 config = Path(sys.argv[3])
 basic = config / "basic"
 profile = basic / "profiles" / "Untitled"
@@ -40,10 +40,11 @@ def restream_chat_url(collection):
     return ""
 
 
-def configure_stream_layout(collection):
+def configure_stream_layout(collection, layout_data):
     sources = collection.setdefault("sources", [])
     layout_uuid = "042dafc0-5ef5-4db4-b250-9884d5fb44a1"
     title_uuid = "23daef65-b837-4bdb-92fb-c411fc83500f"
+    layout_url = "http://127.0.0.1:8765/scene"
     layout = next(
         (source for source in sources if source.get("name") == "Stream Layout"),
         None,
@@ -53,9 +54,17 @@ def configure_stream_layout(collection):
             "prev_ver": 553648131,
             "name": "Stream Layout",
             "uuid": layout_uuid,
-            "id": "image_source",
-            "versioned_id": "image_source",
-            "settings": {"file": str(stream_layout), "unload": False},
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+            "settings": {
+                "url": layout_url,
+                "width": 1920,
+                "height": 1080,
+                "fps": 30,
+                "shutdown": False,
+                "restart_when_active": False,
+                "css": "",
+            },
             "mixers": 0,
             "sync": 0,
             "flags": 0,
@@ -76,7 +85,20 @@ def configure_stream_layout(collection):
         }
         sources.append(layout)
     else:
-        layout.setdefault("settings", {})["file"] = str(stream_layout)
+        layout["id"] = "browser_source"
+        layout["versioned_id"] = "browser_source"
+        layout.setdefault("settings", {}).pop("file", None)
+        layout.setdefault("settings", {}).update(
+            {
+                "url": layout_url,
+                "width": 1920,
+                "height": 1080,
+                "fps": 30,
+                "shutdown": False,
+                "restart_when_active": False,
+                "css": "",
+            }
+        )
 
     title = next(
         (source for source in sources if source.get("name") == "Stream Title"),
@@ -167,9 +189,9 @@ def configure_stream_layout(collection):
         items.insert(0, background)
 
     transforms = {
-        "Display": (66.315, 163.710, 1342.004, 754.878),
-        "Webcam": (1485.226, 793.711, 386.922, 217.643),
-        "Restream Chat": (1508.25, 131.581, 338.5, 566.169),
+        "Display": layout_data["slots"]["display"],
+        "Webcam": layout_data["slots"]["webcam"],
+        "Restream Chat": layout_data["slots"]["chat"],
     }
     display = next(
         source for source in sources if source.get("name") == "Display"
@@ -183,7 +205,13 @@ def configure_stream_layout(collection):
     for item in items:
         if item.get("name") not in transforms:
             continue
-        x, y, width, height = transforms[item["name"]]
+        rect = transforms[item["name"]]
+        x, y, width, height = (
+            rect["x"],
+            rect["y"],
+            rect["width"],
+            rect["height"],
+        )
         item.update(
             {
                 "pos": {"x": x, "y": y},
@@ -232,6 +260,18 @@ def configure_stream_layout(collection):
     )
     chat = next(source for source in sources if source.get("name") == "Restream Chat")
     chat["settings"].update({"width": 480, "height": 800})
+    scripts = collection.setdefault("modules", {}).setdefault("scripts-tool", [])
+    scripts[:] = [
+        script
+        for script in scripts
+        if script.get("path") != str(sync_script)
+    ]
+    scripts.append(
+        {
+            "path": str(sync_script),
+            "settings": {"layout_path": str(config / "layout.json")},
+        }
+    )
 
 
 def update_basic_section(path, values):
@@ -277,7 +317,12 @@ secrets.mkdir(mode=0o700, parents=True, exist_ok=True)
 os.chmod(secrets, 0o700)
 
 collection = load_json(assets / "scenes" / collection_name)
-configure_stream_layout(collection)
+layout_path = config / "layout.json"
+if not layout_path.exists():
+    shutil.copyfile(assets / "layout.json", layout_path)
+    os.chmod(layout_path, 0o600)
+layout_data = load_json(layout_path)
+configure_stream_layout(collection, layout_data)
 if not chat_secret_path.exists() and collection_path.exists():
     current_url = restream_chat_url(load_json(collection_path))
     if current_url:

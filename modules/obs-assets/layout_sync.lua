@@ -1,0 +1,129 @@
+local obs = obslua
+
+local layout_path = ""
+local last_layout = nil
+
+local slots = {
+    display = { source = "Display", bounds_type = 1 },
+    webcam = { source = "Webcam", bounds_type = 2 },
+    chat = { source = "Restream Chat", bounds_type = 1 },
+}
+
+local function number_field(object, key)
+    local value = object:match('"' .. key .. '"%s*:%s*([%-]?[%d%.]+)')
+    return value and tonumber(value) or nil
+end
+
+local function read_slot(layout, name)
+    local object = layout:match('"' .. name .. '"%s*:%s*{([^}]+)}')
+    if not object then
+        return nil
+    end
+
+    local result = {
+        x = number_field(object, "x"),
+        y = number_field(object, "y"),
+        width = number_field(object, "width"),
+        height = number_field(object, "height"),
+    }
+    if not result.x or not result.y or not result.width or not result.height then
+        return nil
+    end
+    return result
+end
+
+local function set_slot(scene, config, rect)
+    local item = obs.obs_scene_find_source(scene, config.source)
+    if not item then
+        return false
+    end
+
+    local position = obs.vec2()
+    position.x = rect.x
+    position.y = rect.y
+    obs.obs_sceneitem_set_pos(item, position)
+    obs.obs_sceneitem_set_alignment(item, 5)
+
+    local bounds = obs.vec2()
+    bounds.x = rect.width
+    bounds.y = rect.height
+    obs.obs_sceneitem_set_bounds_type(item, config.bounds_type)
+    obs.obs_sceneitem_set_bounds_alignment(item, 0)
+    obs.obs_sceneitem_set_bounds(item, bounds)
+    return true
+end
+
+local function apply_layout(contents)
+    local parsed = {}
+    for name in pairs(slots) do
+        parsed[name] = read_slot(contents, name)
+        if not parsed[name] then
+            obs.script_log(obs.LOG_WARNING, "Invalid OBS layout JSON for slot " .. name)
+            return false
+        end
+    end
+
+    local scene_source = obs.obs_get_source_by_name("STREAM")
+    if not scene_source then
+        return false
+    end
+    local scene = obs.obs_scene_from_source(scene_source)
+    if not scene then
+        obs.obs_source_release(scene_source)
+        return false
+    end
+
+    local success = true
+    for name, config in pairs(slots) do
+        if not set_slot(scene, config, parsed[name]) then
+            success = false
+        end
+    end
+    obs.obs_source_release(scene_source)
+    return success
+end
+
+local function sync_layout()
+    if layout_path == "" then
+        return
+    end
+    local file = io.open(layout_path, "r")
+    if not file then
+        return
+    end
+    local contents = file:read("*a")
+    file:close()
+
+    if contents == last_layout then
+        return
+    end
+    if apply_layout(contents) then
+        last_layout = contents
+        obs.script_log(obs.LOG_INFO, "Applied OBS layout.json changes")
+    end
+end
+
+function script_description()
+    return "Applies layout.json slot geometry to the STREAM scene."
+end
+
+function script_properties()
+    local properties = obs.obs_properties_create()
+    obs.obs_properties_add_text(
+        properties,
+        "layout_path",
+        "Layout JSON path",
+        obs.OBS_TEXT_DEFAULT
+    )
+    return properties
+end
+
+function script_load(settings)
+    layout_path = obs.obs_data_get_string(settings, "layout_path")
+    sync_layout()
+    obs.timer_add(sync_layout, 300)
+end
+
+function script_unload()
+    obs.timer_remove(sync_layout)
+end

@@ -39,25 +39,21 @@
       home.activation.obs-studio = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
         ${pkgs.python3}/bin/python3 ${./obs-assets/activate.py} \
           ${./obs-assets/assets} \
-          ${
-            pkgs.runCommand "stream-layout.png"
-              {
-                nativeBuildInputs = [ pkgs.inkscape ];
-                FONTCONFIG_FILE = pkgs.makeFontsConf {
-                  fontDirectories = [
-                    pkgs.freefont_ttf
-                    pkgs.sfmono-nerd-font
-                  ];
-                };
-              }
-              ''
-                inkscape ${./obs-assets/stream.svg} \
-                  --export-filename=$out \
-                  --export-width=1920 \
-                  --export-height=1080
-              ''
-          } \
+          ${./obs-assets/layout_sync.lua} \
           "$HOME/.config/obs-studio"
       '';
+
+      systemd.user.services.obs-layout-editor = {
+        Unit = {
+          Description = "Local OBS layout editor";
+          After = [ "graphical-session.target" ];
+        };
+        Service = {
+          ExecStart = "${pkgs.python3}/bin/python3 ${./obs-assets/layout_server.py} --config %h/.config/obs-studio --assets ${./obs-assets} --defaults ${./obs-assets/assets/layout.json}";
+          Restart = "on-failure";
+          RestartSec = 2;
+        };
+        Install.WantedBy = [ "default.target" ];
+      };
     };
 }

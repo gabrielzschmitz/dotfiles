@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>OBS Layout Editor</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --paper: #e6dfcc;
+        --red: #8f1726;
+        --canvas-scale: 1;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #101114;
+        color: #e6e8ed;
+        font: 14px/1.45 system-ui, sans-serif;
+      }
+
+      body.scene-mode {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: transparent;
+      }
+
+      .app {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+      }
+
+      .sidebar {
+        padding: 22px;
+        background: #191b20;
+        border-right: 1px solid #30333b;
+      }
+
+      h1 {
+        margin: 0 0 4px;
+        font-size: 19px;
+        letter-spacing: 0.02em;
+      }
+
+      .subtle,
+      .help {
+        color: #9da3af;
+      }
+
+      .subtle {
+        margin: 0 0 20px;
+        font-size: 12px;
+      }
+
+      .slot-list {
+        display: grid;
+        gap: 7px;
+        margin-bottom: 20px;
+      }
+
+      .slot-button,
+      button {
+        border: 1px solid #393d47;
+        border-radius: 6px;
+        background: #242730;
+        color: inherit;
+        padding: 9px 11px;
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+      }
+
+      .slot-button[aria-pressed="true"] {
+        border-color: var(--paper);
+        box-shadow: inset 3px 0 var(--red);
+      }
+
+      .history-controls {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: -8px 0 20px;
+      }
+
+      .history-controls button {
+        flex: 1;
+        text-align: center;
+      }
+
+      .history-controls button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      #history-count {
+        min-width: 35px;
+        color: #9da3af;
+        font: 12px ui-monospace, monospace;
+        text-align: right;
+      }
+
+      .fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      label {
+        display: grid;
+        gap: 4px;
+        color: #b6bbc5;
+        font-size: 12px;
+      }
+
+      input {
+        width: 100%;
+        border: 1px solid #393d47;
+        border-radius: 5px;
+        background: #101114;
+        color: #f5f5f5;
+        padding: 7px;
+        font: 13px ui-monospace, monospace;
+      }
+
+      .help {
+        margin: 18px 0;
+        font-size: 12px;
+      }
+
+      #status {
+        min-height: 22px;
+        color: #b9d8bd;
+        font-size: 12px;
+      }
+
+      #status.error {
+        color: #ff9a9a;
+      }
+
+      .workspace {
+        min-width: 0;
+        padding: 24px;
+        overflow: auto;
+      }
+
+      .canvas-wrap {
+        position: relative;
+        width: calc(1920px * var(--canvas-scale));
+        height: calc(1080px * var(--canvas-scale));
+        margin: auto;
+        box-shadow: 0 14px 50px #0009;
+      }
+
+      #canvas {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform: scale(var(--canvas-scale));
+        transform-origin: top left;
+        background: #0d0d0d;
+      }
+
+      .outer-frame {
+        position: absolute;
+        left: 25px;
+        top: 121px;
+        width: 1400px;
+        height: 825px;
+        border: 1px solid var(--paper);
+        pointer-events: none;
+      }
+
+      .slot-frame {
+        position: absolute;
+        border: 1px solid var(--paper);
+        pointer-events: none;
+      }
+
+      .slot-frame::before,
+      .slot-frame::after {
+        content: "";
+        position: absolute;
+        background: var(--red);
+      }
+
+      .slot-frame::before {
+        left: -1px;
+        top: 12px;
+        width: 3px;
+        height: 22px;
+      }
+
+      .slot-frame::after {
+        right: 12px;
+        bottom: -1px;
+        width: 30px;
+        height: 3px;
+      }
+
+      .slot-caption {
+        position: absolute;
+        color: var(--paper);
+        font: bold 22px/1 "FreeSerif", serif;
+        letter-spacing: 0.14em;
+        white-space: nowrap;
+      }
+
+      .slot-frame[data-slot="display"] .slot-caption {
+        right: 22px;
+        bottom: -39px;
+      }
+
+      .slot-frame[data-slot="chat"] .slot-caption {
+        left: 30px;
+        top: 15px;
+        padding: 7px 12px;
+        background: var(--red);
+        font: bold 17px/1 "SF Mono", monospace;
+        letter-spacing: 0.08em;
+      }
+
+      .slot-frame[data-slot="webcam"] .slot-caption {
+        display: none;
+      }
+
+      .slot-guide {
+        position: absolute;
+        border: 1px dashed #ed4e67;
+        background: #ed4e6710;
+        cursor: move;
+        touch-action: none;
+      }
+
+      .slot-guide.selected {
+        border: 2px solid #f4c85a;
+        background: #f4c85a18;
+        z-index: 4;
+      }
+
+      .slot-name {
+        position: absolute;
+        left: 5px;
+        top: 5px;
+        padding: 2px 6px;
+        border-radius: 3px;
+        background: #17191ddd;
+        color: white;
+        font: 12px ui-monospace, monospace;
+        pointer-events: none;
+      }
+
+      .resize-handle {
+        position: absolute;
+        right: -1px;
+        bottom: -1px;
+        width: 18px;
+        height: 18px;
+        background: #f4c85a;
+        border: 2px solid #17191d;
+        cursor: nwse-resize;
+        touch-action: none;
+      }
+
+      .scene-title {
+        position: absolute;
+        top: 42px;
+        left: 41px;
+        color: var(--paper);
+        font: bold 43px/1 "FreeSerif", serif;
+        letter-spacing: 0.14em;
+      }
+
+      body.scene-mode .scene-title {
+        display: none;
+      }
+
+      body.scene-mode .app {
+        display: block;
+        min-height: 0;
+      }
+
+      body.scene-mode .sidebar,
+      body.scene-mode .slot-guide {
+        display: none;
+      }
+
+      body.scene-mode .workspace,
+      body.scene-mode .canvas-wrap {
+        width: 1920px;
+        height: 1080px;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        box-shadow: none;
+      }
+
+      body.scene-mode .canvas-wrap {
+        width: 1920px;
+        height: 1080px;
+      }
+
+      @media (max-width: 850px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          border-right: 0;
+          border-bottom: 1px solid #30333b;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="app">
+      <aside class="sidebar">
+        <h1>Stream layout</h1>
+        <p class="subtle">1920 × 1080 · edits save and apply live</p>
+        <div class="slot-list" id="slot-list"></div>
+        <div class="history-controls">
+          <button id="undo-button" type="button" disabled>Undo · Ctrl+Z</button>
+          <span id="history-count">0/50</span>
+        </div>
+        <div class="fields">
+          <label>X<input data-key="x" type="number" step="1" /></label>
+          <label>Y<input data-key="y" type="number" step="1" /></label>
+          <label>Width<input data-key="width" type="number" min="80" step="1" /></label>
+          <label>Height<input data-key="height" type="number" min="80" step="1" /></label>
+        </div>
+        <p class="help">
+          Drag slot to move. Drag yellow corner to resize. Changes save to
+          <code>layout.json</code> and apply in OBS. Ctrl+Z restores one of
+          the last 50 saved edits.
+        </p>
+        <div id="status">Loading layout…</div>
+      </aside>
+      <section class="workspace">
+        <div class="canvas-wrap">
+          <div id="canvas">
+            <div class="outer-frame"></div>
+            <div class="scene-title">ADVENT OF CODE - DIA 06</div>
+            <div id="frames"></div>
+            <div id="guides"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script>
+      (() => {
+        const sceneMode = location.pathname === "/scene";
+        if (sceneMode) document.body.classList.add("scene-mode");
+
+        const names = {
+          display: "Desktop",
+          webcam: "Webcam",
+          chat: "Chat",
+        };
+        const pads = {
+          display: { x: 14, y: 14, right: 14, bottom: 14 },
+          webcam: { x: 12, y: 12, right: 12, bottom: 12 },
+          chat: { x: 35, y: 68, right: 35, bottom: 16 },
+        };
+        const canvas = document.querySelector("#canvas");
+        const frames = document.querySelector("#frames");
+        const guides = document.querySelector("#guides");
+        const status = document.querySelector("#status");
+        const undoButton = document.querySelector("#undo-button");
+        const historyCount = document.querySelector("#history-count");
+        const fields = [...document.querySelectorAll("input[data-key]")];
+        const list = document.querySelector("#slot-list");
+        let layout;
+        let selected = "display";
+        let drag = null;
+        let saveTimer = null;
+        let saveQueue = Promise.resolve();
+        let historyState = { can_undo: false, count: 0, limit: 50 };
+        let undoing = false;
+
+        function setStatus(message, error = false) {
+          status.textContent = message;
+          status.classList.toggle("error", error);
+        }
+
+        function setHistory(state) {
+          historyState = state;
+          undoButton.disabled = !state.can_undo || undoing;
+          historyCount.textContent = `${state.count}/${state.limit}`;
+        }
+
+        function makeFrame(name, slot) {
+          const pad = pads[slot];
+          const frame = document.createElement("div");
+          frame.className = "slot-frame";
+          frame.dataset.slot = slot;
+          frame.style.left = `${name.x - pad.x}px`;
+          frame.style.top = `${name.y - pad.y}px`;
+          frame.style.width = `${name.width + pad.x + pad.right}px`;
+          frame.style.height = `${name.height + pad.y + pad.bottom}px`;
+          const caption = document.createElement("div");
+          caption.className = "slot-caption";
+          caption.textContent = slot === "chat" ? "ACTA COLLOQUIUM" : "PROSPECTUS SYSTEMATIS";
+          frame.append(caption);
+          frames.append(frame);
+        }
+
+        function render() {
+          frames.replaceChildren();
+          guides.replaceChildren();
+          for (const [slot, rect] of Object.entries(layout.slots)) {
+            makeFrame(rect, slot);
+            if (sceneMode) continue;
+            const guide = document.createElement("div");
+            guide.className = `slot-guide${slot === selected ? " selected" : ""}`;
+            guide.dataset.slot = slot;
+            guide.style.left = `${rect.x}px`;
+            guide.style.top = `${rect.y}px`;
+            guide.style.width = `${rect.width}px`;
+            guide.style.height = `${rect.height}px`;
+            const name = document.createElement("span");
+            name.className = "slot-name";
+            name.textContent = `${names[slot]} · ${Math.round(rect.width)}×${Math.round(rect.height)}`;
+            guide.append(name);
+            const handle = document.createElement("span");
+            handle.className = "resize-handle";
+            guide.append(handle);
+            guide.addEventListener("pointerdown", beginDrag);
+            guides.append(guide);
+          }
+          if (!sceneMode) {
+            list.replaceChildren();
+            for (const slot of Object.keys(layout.slots)) {
+              const button = document.createElement("button");
+              button.className = "slot-button";
+              button.textContent = names[slot];
+              button.setAttribute("aria-pressed", String(slot === selected));
+              button.addEventListener("click", () => select(slot));
+              list.append(button);
+            }
+            updateFields();
+            fitCanvas();
+          }
+        }
+
+        function select(slot) {
+          selected = slot;
+          render();
+        }
+
+        function updateFields() {
+          const rect = layout.slots[selected];
+          for (const input of fields) input.value = Math.round(rect[input.dataset.key] * 100) / 100;
+        }
+
+        function fitCanvas() {
+          if (sceneMode) return;
+          const width = document.querySelector(".workspace").clientWidth - 48;
+          const scale = Math.min(1, width / 1920);
+          document.documentElement.style.setProperty("--canvas-scale", scale);
+        }
+
+        function beginDrag(event) {
+          if (sceneMode) return;
+          event.preventDefault();
+          const guide = event.currentTarget;
+          const slot = guide.dataset.slot;
+          selected = slot;
+          for (const other of guides.querySelectorAll(".slot-guide")) {
+            other.classList.toggle("selected", other === guide);
+          }
+          for (const button of list.querySelectorAll(".slot-button")) {
+            button.setAttribute(
+              "aria-pressed",
+              String(button.textContent === names[slot]),
+            );
+          }
+          updateFields();
+          drag = {
+            slot,
+            resize: event.target.classList.contains("resize-handle"),
+            x: event.clientX,
+            y: event.clientY,
+            rect: { ...layout.slots[slot] },
+          };
+          window.addEventListener("pointermove", moveDrag);
+          window.addEventListener("pointerup", endDrag, { once: true });
+          window.addEventListener("pointercancel", endDrag, { once: true });
+          canvas.setPointerCapture(event.pointerId);
+        }
+
+        function moveDrag(event) {
+          if (!drag) return;
+          const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--canvas-scale")) || 1;
+          const dx = (event.clientX - drag.x) / scale;
+          const dy = (event.clientY - drag.y) / scale;
+          const rect = layout.slots[drag.slot];
+          if (drag.resize) {
+            rect.width = Math.max(
+              80,
+              Math.min(1920 - rect.x, drag.rect.width + dx),
+            );
+            rect.height = Math.max(
+              80,
+              Math.min(1080 - rect.y, drag.rect.height + dy),
+            );
+          } else {
+            rect.x = Math.min(1920 - rect.width, Math.max(0, drag.rect.x + dx));
+            rect.y = Math.min(1080 - rect.height, Math.max(0, drag.rect.y + dy));
+          }
+          render();
+        }
+
+        function endDrag() {
+          if (!drag) return;
+          drag = null;
+          window.removeEventListener("pointermove", moveDrag);
+          save();
+        }
+
+        async function persistLayout() {
+          try {
+            const response = await fetch("/api/layout", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(layout),
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Save failed");
+            layout = result.layout;
+            setHistory(result.history);
+            render();
+            setStatus("Saved · applying to OBS");
+          } catch (error) {
+            setStatus(error.message, true);
+          }
+        }
+
+        function queueSave() {
+          saveQueue = saveQueue.then(persistLayout);
+          return saveQueue;
+        }
+
+        function save() {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => {
+            saveTimer = null;
+            queueSave();
+          }, 120);
+        }
+
+        async function undo() {
+          if (undoing) return;
+          if (saveTimer !== null) {
+            clearTimeout(saveTimer);
+            saveTimer = null;
+            queueSave();
+          }
+          await saveQueue;
+          if (!historyState.can_undo) return;
+          undoing = true;
+          undoButton.disabled = true;
+          try {
+            const response = await fetch("/api/undo", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: "{}",
+            });
+            const result = await response.json();
+            if (!response.ok) throw new Error(result.error || "Undo failed");
+            layout = result.layout;
+            setHistory(result.history);
+            render();
+            setStatus("Undid last edit · applying to OBS");
+          } catch (error) {
+            setStatus(error.message, true);
+          } finally {
+            undoing = false;
+            undoButton.disabled = !historyState.can_undo;
+          }
+        }
+
+        undoButton.addEventListener("click", undo);
+        window.addEventListener("keydown", (event) => {
+          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+            event.preventDefault();
+            undo();
+          }
+        });
+
+        for (const input of fields) {
+          input.addEventListener("change", () => {
+            const value = Number(input.value);
+            if (!Number.isFinite(value)) return;
+            const rect = layout.slots[selected];
+            rect[input.dataset.key] = value;
+            rect.x = Math.max(0, Math.min(1920 - rect.width, rect.x));
+            rect.y = Math.max(0, Math.min(1080 - rect.height, rect.y));
+            rect.width = Math.max(80, Math.min(1920 - rect.x, rect.width));
+            rect.height = Math.max(80, Math.min(1080 - rect.y, rect.height));
+            render();
+            save();
+          });
+        }
+
+        window.addEventListener("resize", fitCanvas);
+        setInterval(async () => {
+          if (!sceneMode || drag) return;
+          try {
+            const response = await fetch("/api/layout", { cache: "no-store" });
+            if (!response.ok) return;
+            const next = await response.json();
+            if (JSON.stringify(next) !== JSON.stringify(layout)) {
+              layout = next;
+              render();
+            }
+          } catch {}
+        }, 500);
+
+        fetch("/api/layout", { cache: "no-store" })
+          .then((response) => response.json())
+          .then((data) => {
+            layout = data;
+            render();
+            setStatus("Ready · drag slots to edit");
+          })
+          .catch((error) => setStatus(error.message, true));
+
+        if (!sceneMode) {
+          fetch("/api/history", { cache: "no-store" })
+            .then((response) => response.json())
+            .then(setHistory)
+            .catch((error) => setStatus(error.message, true));
+        }
+      })();
+    </script>
+  </body>
+</html>
