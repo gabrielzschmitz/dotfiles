@@ -113,6 +113,7 @@
   --canvas-height: 1080px;
   --frame-inset: 6px;
   --canvas-scale: 1;
+  --font-size-panel: 0.9rem;
 }
 
 * {
@@ -441,14 +442,14 @@ input:focus-visible,
   padding-top: 5px;
   color: var(--text-subtle);
   font-family: var(--font-serif);
-  font-size: 0.65rem;
+  font-size: var(--font-size-panel);
   letter-spacing: 1px;
 }
 
 .footer-divider {
   color: var(--burgundy);
   font-family: var(--font-symbol, var(--font-serif));
-  font-size: 0.6rem;
+  font-size: inherit;
 }
 
 .site-panel {
@@ -461,7 +462,7 @@ input:focus-visible,
   position: absolute;
   color: var(--text-color);
   font-family: var(--font-headers);
-  font-size: 0.9rem;
+  font-size: var(--font-size-panel);
   font-weight: 600;
   letter-spacing: 1.5px;
   text-align: center;
