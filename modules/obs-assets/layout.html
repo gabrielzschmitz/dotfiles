@@ -11,6 +11,10 @@
       <aside class="sidebar panel">
         <h1>Stream layout</h1>
         <p class="subtle">1920 × 1080 · edits save and apply live</p>
+        <label class="title-field" for="title-text">
+          Stream title
+          <input id="title-text" type="text" maxlength="64" autocomplete="off" />
+        </label>
         <div class="slot-list" id="slot-list"></div>
         <div class="history-controls">
           <button id="undo-button" class="filter-btn" type="button" disabled>
@@ -97,6 +101,8 @@
         const frames = document.querySelector("#frames");
         const guides = document.querySelector("#guides");
         const status = document.querySelector("#status");
+        const titleInput = document.querySelector("#title-text");
+        const sceneTitle = document.querySelector(".scene-title");
         const undoButton = document.querySelector("#undo-button");
         const historyCount = document.querySelector("#history-count");
         const fields = [...document.querySelectorAll("input[data-key]")];
@@ -140,6 +146,8 @@
         }
 
         function render() {
+          sceneTitle.textContent = layout.title;
+          if (!sceneMode) titleInput.value = layout.title;
           frames.replaceChildren();
           guides.replaceChildren();
           for (const [slot, rect] of Object.entries(layout.slots)) {
@@ -286,12 +294,12 @@
           return saveQueue;
         }
 
-        function save() {
+        function save(delay = 120) {
           clearTimeout(saveTimer);
           saveTimer = setTimeout(() => {
             saveTimer = null;
             queueSave();
-          }, 120);
+          }, delay);
         }
 
         async function undo() {
@@ -340,6 +348,11 @@
         }
 
         undoButton.addEventListener("click", undo);
+        titleInput.addEventListener("input", () => {
+          layout.title = titleInput.value;
+          sceneTitle.textContent = layout.title;
+          save(500);
+        });
         window.addEventListener("keydown", (event) => {
           if (
             (event.ctrlKey || event.metaKey) &&

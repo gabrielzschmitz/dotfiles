@@ -15,12 +15,19 @@ def validate_layout(value):
     if value.get("canvas") != {"width": 1920, "height": 1080}:
         raise ValueError("Canvas must stay 1920 × 1080.")
 
+    title = value.get("title", "ADVENT OF CODE - DIA 06")
+    if not isinstance(title, str) or len(title) > 64:
+        raise ValueError("Title must be text no longer than 64 characters.")
+    if any(ord(character) < 32 for character in title):
+        raise ValueError("Title cannot contain control characters.")
+
     slots = value.get("slots")
     if not isinstance(slots, dict) or set(slots) != {"display", "webcam", "chat"}:
         raise ValueError("Layout must define Display, Webcam, and Chat slots.")
 
     normalized = {
         "version": 1,
+        "title": title,
         "canvas": {"width": 1920, "height": 1080},
         "slots": {},
     }

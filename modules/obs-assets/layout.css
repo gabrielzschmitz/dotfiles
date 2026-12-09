@@ -253,6 +253,10 @@ label {
   font-size: 0.85rem;
 }
 
+.title-field {
+  margin-bottom: 16px;
+}
+
 input {
   width: 100%;
   border: 1px solid var(--light-border);
@@ -560,6 +564,9 @@ body.undoing .sidebar {
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
+  max-width: 1800px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
