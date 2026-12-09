@@ -165,6 +165,7 @@ def configure_stream_layout(collection, layout_data, previous_title_source=None)
             rect["width"],
             rect["height"],
         )
+        scale_x = -1.0 if item["name"] == "Webcam" else 1.0
         item.update(
             {
                 "pos": {"x": x, "y": y},
@@ -180,8 +181,8 @@ def configure_stream_layout(collection, layout_data, previous_title_source=None)
                 "bounds_crop": False,
                 "bounds": {"x": width, "y": height},
                 "bounds_rel": {"x": width / 540.0, "y": height / 540.0},
-                "scale": {"x": 1.0, "y": 1.0},
-                "scale_rel": {"x": 1.0, "y": 1.0},
+                "scale": {"x": scale_x, "y": 1.0},
+                "scale_rel": {"x": scale_x, "y": 1.0},
                 "crop_left": 0,
                 "crop_top": 0,
                 "crop_right": 0,
@@ -195,6 +196,12 @@ def configure_stream_layout(collection, layout_data, previous_title_source=None)
             "height": round(layout_data["slots"]["chat"]["height"]),
         }
     )
+    for source in sources:
+        if source.get("id") not in {"scene", "group"}:
+            continue
+        for item in source.get("settings", {}).get("items", []):
+            item["locked"] = True
+
     scripts = collection.setdefault("modules", {}).setdefault("scripts-tool", [])
     scripts[:] = [
         script

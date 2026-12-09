@@ -5,7 +5,7 @@ local last_layout = nil
 
 local slots = {
     display = { source = "Display", bounds_type = 1 },
-    webcam = { source = "Webcam", bounds_type = 2 },
+    webcam = { source = "Webcam", bounds_type = 2, mirror_x = true },
     chat = { source = "Restream Chat", bounds_type = 1 },
 }
 
@@ -55,7 +55,7 @@ local function set_slot(scene, config, rect)
     transform.pos.x = rect.x
     transform.pos.y = rect.y
     transform.rot = 0
-    transform.scale.x = 1
+    transform.scale.x = config.mirror_x and -1 or 1
     transform.scale.y = 1
     transform.alignment = 5
     transform.bounds_type = config.bounds_type

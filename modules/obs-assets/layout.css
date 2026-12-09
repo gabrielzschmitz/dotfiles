@@ -109,6 +109,9 @@
   --font-mono: "Courier Prime", "Courier New", monospace;
   --font-symbol: "Noto Sans Symbols", "Lora", serif;
   --font-hiero: "Noto Sans Egyptian Hieroglyphs", "Lora", serif;
+  --canvas-width: 1920px;
+  --canvas-height: 1080px;
+  --frame-inset: 6px;
   --canvas-scale: 1;
 }
 
@@ -297,8 +300,8 @@ input:focus-visible,
 
 .canvas-wrap {
   position: relative;
-  width: calc(1920px * var(--canvas-scale));
-  height: calc(1080px * var(--canvas-scale));
+  width: calc(var(--canvas-width) * var(--canvas-scale));
+  height: calc(var(--canvas-height) * var(--canvas-scale));
   margin: auto;
   border: 1px solid var(--light-border);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
@@ -307,8 +310,8 @@ input:focus-visible,
 #canvas {
   position: absolute;
   inset: 0 auto auto 0;
-  width: 1920px;
-  height: 1080px;
+  width: var(--canvas-width);
+  height: var(--canvas-height);
   overflow: hidden;
   transform: scale(var(--canvas-scale));
   transform-origin: top left;
@@ -317,10 +320,10 @@ input:focus-visible,
 
 .site-frame {
   position: absolute;
-  left: 25px;
-  top: 8px;
-  width: 1870px;
-  height: 1064px;
+  left: var(--frame-inset);
+  top: var(--frame-inset);
+  width: calc(var(--canvas-width) - var(--frame-inset) - var(--frame-inset));
+  height: calc(var(--canvas-height) - var(--frame-inset) - var(--frame-inset));
   border: 2px solid var(--border-color);
   background: var(--bg-color);
   pointer-events: none;
@@ -338,7 +341,8 @@ input:focus-visible,
 
 .header-kickers {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
+  gap: 16px;
 }
 
 .kicker {

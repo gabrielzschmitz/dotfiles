@@ -377,7 +377,7 @@
                         "name": "Webcam",
                         "source_uuid": "3019c8cf-efb3-4c74-bc17-0bffad7f7c10",
                         "visible": true,
-                        "locked": false,
+                        "locked": true,
                         "rot": 0.0,
                         "scale_ref": {
                             "x": 1920.0,
@@ -689,7 +689,7 @@
                         "name": "Webcam",
                         "source_uuid": "3019c8cf-efb3-4c74-bc17-0bffad7f7c10",
                         "visible": true,
-                        "locked": false,
+                        "locked": true,
                         "rot": 0.0,
                         "scale_ref": {
                             "x": 1920.0,
