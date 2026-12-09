@@ -37,19 +37,36 @@ local function set_slot(scene, config, rect)
     if not item then
         return false
     end
+    if config.source == "Restream Chat" then
+        local source = obs.obs_sceneitem_get_source(item)
+        local settings = obs.obs_source_get_settings(source)
+        local width = math.floor(rect.width + 0.5)
+        local height = math.floor(rect.height + 0.5)
+        if obs.obs_data_get_int(settings, "width") ~= width
+            or obs.obs_data_get_int(settings, "height") ~= height then
+            obs.obs_data_set_int(settings, "width", width)
+            obs.obs_data_set_int(settings, "height", height)
+            obs.obs_source_update(source, settings)
+        end
+        obs.obs_data_release(settings)
+    end
 
-    local position = obs.vec2()
-    position.x = rect.x
-    position.y = rect.y
-    obs.obs_sceneitem_set_pos(item, position)
-    obs.obs_sceneitem_set_alignment(item, 5)
+    local transform = obs.obs_transform_info()
+    transform.pos.x = rect.x
+    transform.pos.y = rect.y
+    transform.rot = 0
+    transform.scale.x = 1
+    transform.scale.y = 1
+    transform.alignment = 5
+    transform.bounds_type = config.bounds_type
+    transform.bounds_alignment = 0
+    transform.bounds.x = rect.width
+    transform.bounds.y = rect.height
+    transform.crop_to_bounds = false
+    obs.obs_sceneitem_set_info2(item, transform)
 
-    local bounds = obs.vec2()
-    bounds.x = rect.width
-    bounds.y = rect.height
-    obs.obs_sceneitem_set_bounds_type(item, config.bounds_type)
-    obs.obs_sceneitem_set_bounds_alignment(item, 0)
-    obs.obs_sceneitem_set_bounds(item, bounds)
+    local crop = obs.obs_sceneitem_crop()
+    obs.obs_sceneitem_set_crop(item, crop)
     return true
 end
 

@@ -21,23 +21,55 @@
         <div class="fields">
           <label>X<input data-key="x" type="number" step="1" /></label>
           <label>Y<input data-key="y" type="number" step="1" /></label>
-          <label>Width<input data-key="width" type="number" min="80" step="1" /></label>
-          <label>Height<input data-key="height" type="number" min="80" step="1" /></label>
+          <label
+            >Width<input data-key="width" type="number" min="80" step="1"
+          /></label>
+          <label
+            >Height<input data-key="height" type="number" min="80" step="1"
+          /></label>
         </div>
         <p class="help">
           Drag slot to move. Drag yellow corner to resize. Changes save to
-          <code>layout.json</code> and apply in OBS. Ctrl+Z restores one of
-          the last 50 saved edits.
+          <code>layout.json</code> and apply in OBS. Ctrl+Z restores one of the
+          last 50 saved edits.
         </p>
         <div id="status">Loading layout…</div>
       </aside>
       <section class="workspace">
         <div class="canvas-wrap">
           <div id="canvas">
-            <div class="outer-frame"></div>
+            <div class="site-frame"></div>
+            <header class="site-header">
+              <div class="header-kickers">
+                <span class="kicker">GABRIELZSCHMITZ ♦ LIVE TRANSMISSION</span>
+                <span class="kicker">ADVENT OF CODE</span>
+              </div>
+              <div class="header-meta">
+                <span>PROGRAMMING SESSION</span>
+                <span class="header-meta-separator" aria-hidden="true">♦</span>
+                <span>STREAM / RECORD</span>
+              </div>
+              <div class="tagline">
+                Crafting systems where speed meets elegance.
+              </div>
+              <div class="header-emblems">
+                <span class="header-emblem-rule"></span>
+                <span class="header-seal">
+                  <span class="masthead-ornament">⚜︎</span>
+                  <span class="masthead-monogram">𓇣</span>
+                  <span class="masthead-ornament">⚜︎</span>
+                </span>
+                <span class="header-emblem-rule"></span>
+              </div>
+            </header>
             <div class="scene-title">ADVENT OF CODE - DIA 06</div>
             <div id="frames"></div>
             <div id="guides"></div>
+            <footer class="site-footer">
+              <span>SESSION IN PROGRESS</span>
+              <span class="footer-divider">🕇 ┼ 🕇</span>
+              <span>CODE ♦ COMMUNITY ♦ STREAM</span>
+            </footer>
           </div>
         </div>
       </section>
@@ -52,10 +84,15 @@
           webcam: "Webcam",
           chat: "Chat",
         };
+        const panelTitles = {
+          display: "Workspace",
+          webcam: "Camera",
+          chat: "Live Conversation",
+        };
         const pads = {
-          display: { x: 14, y: 14, right: 14, bottom: 14 },
-          webcam: { x: 12, y: 12, right: 12, bottom: 12 },
-          chat: { x: 35, y: 68, right: 35, bottom: 16 },
+          display: { x: 20, y: 30, right: 10, bottom: 40 },
+          webcam: { x: 20, y: 30, right: 20, bottom: 20 },
+          chat: { x: 20, y: 30, right: 20, bottom: 0 },
         };
         const canvas = document.querySelector("#canvas");
         const frames = document.querySelector("#frames");
@@ -87,16 +124,19 @@
         function makeFrame(name, slot) {
           const pad = pads[slot];
           const frame = document.createElement("div");
-          frame.className = "slot-frame";
+          frame.className = "site-panel slot-frame";
           frame.dataset.slot = slot;
           frame.style.left = `${name.x - pad.x}px`;
           frame.style.top = `${name.y - pad.y}px`;
           frame.style.width = `${name.width + pad.x + pad.right}px`;
           frame.style.height = `${name.height + pad.y + pad.bottom}px`;
           const caption = document.createElement("div");
-          caption.className = "slot-caption";
-          caption.textContent = slot === "chat" ? "ACTA COLLOQUIUM" : "PROSPECTUS SYSTEMATIS";
+          caption.className = "panel-title";
+          caption.textContent = panelTitles[slot];
           frame.append(caption);
+          const rule = document.createElement("div");
+          rule.className = "panel-rule";
+          frame.append(rule);
           frames.append(frame);
         }
 
@@ -145,7 +185,8 @@
 
         function updateFields() {
           const rect = layout.slots[selected];
-          for (const input of fields) input.value = Math.round(rect[input.dataset.key] * 100) / 100;
+          for (const input of fields)
+            input.value = Math.round(rect[input.dataset.key] * 100) / 100;
         }
 
         function fitCanvas() {
@@ -186,7 +227,12 @@
 
         function moveDrag(event) {
           if (!drag) return;
-          const scale = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--canvas-scale")) || 1;
+          const scale =
+            Number.parseFloat(
+              getComputedStyle(document.documentElement).getPropertyValue(
+                "--canvas-scale",
+              ),
+            ) || 1;
           const dx = (event.clientX - drag.x) / scale;
           const dy = (event.clientY - drag.y) / scale;
           const rect = layout.slots[drag.slot];
@@ -201,7 +247,10 @@
             );
           } else {
             rect.x = Math.min(1920 - rect.width, Math.max(0, drag.rect.x + dx));
-            rect.y = Math.min(1080 - rect.height, Math.max(0, drag.rect.y + dy));
+            rect.y = Math.min(
+              1080 - rect.height,
+              Math.max(0, drag.rect.y + dy),
+            );
           }
           render();
         }
@@ -226,8 +275,10 @@
             setHistory(result.history);
             render();
             setStatus("Saved · applying to OBS");
+            return true;
           } catch (error) {
             setStatus(error.message, true);
+            return false;
           }
         }
 
@@ -246,16 +297,29 @@
 
         async function undo() {
           if (undoing) return;
-          if (saveTimer !== null) {
-            clearTimeout(saveTimer);
-            saveTimer = null;
-            queueSave();
+          if (drag) {
+            drag = null;
+            window.removeEventListener("pointermove", moveDrag);
+            render();
+            save();
           }
-          await saveQueue;
-          if (!historyState.can_undo) return;
           undoing = true;
+          document.body.classList.add("undoing");
           undoButton.disabled = true;
           try {
+            const hasPendingSave = saveTimer !== null;
+            if (hasPendingSave) {
+              clearTimeout(saveTimer);
+              saveTimer = null;
+              queueSave();
+            }
+            const saveSucceeded = await saveQueue;
+            if (
+              (hasPendingSave && saveSucceeded === false) ||
+              !historyState.can_undo
+            ) {
+              return;
+            }
             const response = await fetch("/api/undo", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -271,13 +335,18 @@
             setStatus(error.message, true);
           } finally {
             undoing = false;
+            document.body.classList.remove("undoing");
             undoButton.disabled = !historyState.can_undo;
           }
         }
 
         undoButton.addEventListener("click", undo);
         window.addEventListener("keydown", (event) => {
-          if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+          if (
+            (event.ctrlKey || event.metaKey) &&
+            event.key.toLowerCase() === "z" &&
+            !event.repeat
+          ) {
             event.preventDefault();
             undo();
           }

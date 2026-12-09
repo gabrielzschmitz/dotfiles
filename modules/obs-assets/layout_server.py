@@ -59,6 +59,7 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
         "lora-latin.woff2",
         "eczar-latin.woff2",
         "courier-prime-latin.woff2",
+        "noto-egyptian-hieroglyphs.woff2",
     }
 
     class Handler(BaseHTTPRequestHandler):

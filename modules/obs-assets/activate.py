@@ -40,10 +40,9 @@ def restream_chat_url(collection):
     return ""
 
 
-def configure_stream_layout(collection, layout_data):
+def configure_stream_layout(collection, layout_data, previous_title_source=None):
     sources = collection.setdefault("sources", [])
     layout_uuid = "042dafc0-5ef5-4db4-b250-9884d5fb44a1"
-    title_uuid = "23daef65-b837-4bdb-92fb-c411fc83500f"
     layout_url = "http://127.0.0.1:8765/scene"
     layout = next(
         (source for source in sources if source.get("name") == "Stream Layout"),
@@ -100,58 +99,11 @@ def configure_stream_layout(collection, layout_data):
             }
         )
 
-    title = next(
-        (source for source in sources if source.get("name") == "Stream Title"),
-        None,
-    )
-    if title is None:
-        title = {
-            "prev_ver": 553648131,
-            "name": "Stream Title",
-            "uuid": title_uuid,
-            "id": "text_ft2_source",
-            "versioned_id": "text_ft2_source",
-            "settings": {
-                "text": "ADVENT OF CODE - DIA 06",
-                "font": {
-                    "face": "FreeSerif",
-                    "size": 55,
-                    "flags": 1,
-                },
-                "color1": 4291616742,
-                "color2": 4291616742,
-                "outline": False,
-                "extents": False,
-            },
-            "mixers": 0,
-            "sync": 0,
-            "flags": 0,
-            "volume": 1.0,
-            "balance": 0.5,
-            "enabled": True,
-            "muted": False,
-            "push-to-mute": False,
-            "push-to-mute-delay": 0,
-            "push-to-talk": False,
-            "push-to-talk-delay": 0,
-            "hotkeys": {},
-            "deinterlace_mode": 0,
-            "deinterlace_field_order": 0,
-            "monitoring_type": 0,
-            "monitoring_enabled": False,
-            "private_settings": {},
-        }
-        sources.append(title)
-    title.setdefault("settings", {}).update(
-        {
-            "text": "ADVENT OF CODE - DIA 06",
-            "font": {"face": "FreeSerif", "size": 55, "flags": 1},
-            "color1": 4291616742,
-            "color2": 4291616742,
-            "outline": False,
-            "extents": False,
-        }
-    )
+    if previous_title_source and not any(
+        source.get("uuid") == previous_title_source.get("uuid")
+        for source in sources
+    ):
+        sources.append(previous_title_source)
 
     scene = next(
         source
@@ -163,7 +115,8 @@ def configure_stream_layout(collection, layout_data):
     items[:] = [
         item
         for item in items
-        if item.get("name") not in {"Background", "Chat Background"}
+        if item.get("name")
+        not in {"Background", "Chat Background", "Stream Title"}
     ]
     if not any(item.get("name") == "Stream Layout" for item in items):
         template = items[0]
@@ -219,9 +172,12 @@ def configure_stream_layout(collection, layout_data):
                     "x": x / 540.0 - 1920.0 / 1080.0,
                     "y": y / 540.0 - 1.0,
                 },
+                "rot": 0.0,
+                "align": 5,
                 "scale_ref": canvas,
                 "bounds_type": 2 if item["name"] == "Webcam" else 1,
                 "bounds_align": 0,
+                "bounds_crop": False,
                 "bounds": {"x": width, "y": height},
                 "bounds_rel": {"x": width / 540.0, "y": height / 540.0},
                 "scale": {"x": 1.0, "y": 1.0},
@@ -232,34 +188,13 @@ def configure_stream_layout(collection, layout_data):
                 "crop_bottom": 0,
             }
         )
-    if not any(item.get("name") == "Stream Title" for item in items):
-        title_item = dict(items[0])
-        title_item.update(
-            {
-                "name": "Stream Title",
-                "source_uuid": title_uuid,
-                "visible": True,
-                "locked": False,
-                "id": max(item.get("id", 0) for item in items) + 1,
-            }
-        )
-        items.append(title_item)
-    title_item = next(item for item in items if item.get("name") == "Stream Title")
-    title_item.update(
+    chat = next(source for source in sources if source.get("name") == "Restream Chat")
+    chat["settings"].update(
         {
-            "pos": {"x": 41.0, "y": 42.0},
-            "pos_rel": {"x": -1.701851845, "y": -0.922222197},
-            "scale_ref": canvas,
-            "scale": {"x": 0.787921369, "y": 0.779999971},
-            "scale_rel": {"x": 0.787921369, "y": 0.779999971},
-            "bounds_type": 0,
-            "bounds_align": 0,
-            "bounds": {"x": 0.0, "y": 0.0},
-            "bounds_rel": {"x": 0.0, "y": 0.0},
+            "width": round(layout_data["slots"]["chat"]["width"]),
+            "height": round(layout_data["slots"]["chat"]["height"]),
         }
     )
-    chat = next(source for source in sources if source.get("name") == "Restream Chat")
-    chat["settings"].update({"width": 480, "height": 800})
     scripts = collection.setdefault("modules", {}).setdefault("scripts-tool", [])
     scripts[:] = [
         script
@@ -317,12 +252,23 @@ secrets.mkdir(mode=0o700, parents=True, exist_ok=True)
 os.chmod(secrets, 0o700)
 
 collection = load_json(assets / "scenes" / collection_name)
+previous_collection = (
+    load_json(collection_path) if collection_path.exists() else {}
+)
+previous_title_source = next(
+    (
+        source
+        for source in previous_collection.get("sources", [])
+        if source.get("name") == "Stream Title"
+    ),
+    None,
+)
 layout_path = config / "layout.json"
 if not layout_path.exists():
     shutil.copyfile(assets / "layout.json", layout_path)
     os.chmod(layout_path, 0o600)
 layout_data = load_json(layout_path)
-configure_stream_layout(collection, layout_data)
+configure_stream_layout(collection, layout_data, previous_title_source)
 if not chat_secret_path.exists() and collection_path.exists():
     current_url = restream_chat_url(load_json(collection_path))
     if current_url:
