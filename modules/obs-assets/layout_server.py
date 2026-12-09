@@ -52,8 +52,14 @@ def validate_layout(value):
     return normalized
 
 
-def make_handler(layout_path, history_path, page_path, port):
+def make_handler(layout_path, history_path, page_path, css_path, font_dir, port):
     history_lock = threading.Lock()
+    font_files = {
+        "cormorant-garamond-latin.woff2",
+        "lora-latin.woff2",
+        "eczar-latin.woff2",
+        "courier-prime-latin.woff2",
+    }
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "OBSLayoutEditor/1"
@@ -120,17 +126,30 @@ def make_handler(layout_path, history_path, page_path, port):
                 self.send_json(200, self.history_state(history))
                 return
 
-            if self.path not in {"/", "/scene"}:
+            if self.path == "/layout.css":
+                asset_path = css_path
+                content_type = "text/css; charset=utf-8"
+            elif self.path.startswith("/fonts/"):
+                name = self.path.removeprefix("/fonts/")
+                if name not in font_files:
+                    self.send_error(404)
+                    return
+                asset_path = font_dir / name
+                content_type = "font/woff2"
+            elif self.path in {"/", "/scene"}:
+                asset_path = page_path
+                content_type = "text/html; charset=utf-8"
+            else:
                 self.send_error(404)
                 return
 
             try:
-                payload = page_path.read_bytes()
+                payload = asset_path.read_bytes()
             except OSError:
-                self.send_error(500, "Layout page is missing.")
+                self.send_error(500, "Editor asset is missing.")
                 return
             self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(payload)))
             self.send_header("Cache-Control", "no-store")
             self.end_headers()
@@ -220,6 +239,8 @@ def main():
     layout_path = config / "layout.json"
     history_path = config / "layout-history.json"
     page_path = args.assets / "layout.html"
+    css_path = args.assets / "layout.css"
+    font_dir = args.assets / "fonts"
     if not layout_path.exists():
         layout_path.parent.mkdir(parents=True, exist_ok=True)
         layout_path.write_bytes(args.defaults.read_bytes())
@@ -227,7 +248,14 @@ def main():
 
     server = ThreadingHTTPServer(
         ("127.0.0.1", args.port),
-        make_handler(layout_path, history_path, page_path, args.port),
+        make_handler(
+            layout_path,
+            history_path,
+            page_path,
+            css_path,
+            font_dir,
+            args.port,
+        ),
     )
     print(f"OBS layout editor: http://127.0.0.1:{args.port}")
     server.serve_forever()
