@@ -9,7 +9,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
-DEFAULT_QR_SLOT = {"x": 1750, "y": 38, "width": 120, "height": 160}
+DEFAULT_SLOTS = {
+    "qr": {"x": 1631.136, "y": 22.618, "width": 240.262, "height": 319.418},
+    "socials": {"x": 1419.414, "y": 93.699, "width": 207.329, "height": 181.372},
+}
 
 
 def validate_layout(value):
@@ -26,7 +29,7 @@ def validate_layout(value):
 
     slots = value.get("slots")
     required_slots = {"display", "webcam", "chat"}
-    allowed_slots = required_slots | {"qr"}
+    allowed_slots = required_slots | set(DEFAULT_SLOTS)
     if (
         not isinstance(slots, dict)
         or not required_slots.issubset(slots)
@@ -34,7 +37,8 @@ def validate_layout(value):
     ):
         raise ValueError("Layout must define Display, Webcam, and Chat slots.")
     slots = dict(slots)
-    slots.setdefault("qr", DEFAULT_QR_SLOT)
+    for name, rect in DEFAULT_SLOTS.items():
+        slots.setdefault(name, rect)
 
     normalized = {
         "version": 1,

@@ -175,6 +175,7 @@
           webcam: "Webcam",
           chat: "Chat",
           qr: "Livepix QR",
+          socials: "Social links",
         };
         const panelTitles = {
           display: "Workspace",
@@ -238,7 +239,7 @@
 
         function positionAuxiliaryContent() {
           const qr = layout.slots.qr;
-          const chat = layout.slots.chat;
+          const socials = layout.slots.socials;
           const styles = getComputedStyle(document.documentElement);
           const headerLeft =
             Number.parseFloat(styles.getPropertyValue("--site-header-left")) ||
@@ -247,23 +248,13 @@
             Number.parseFloat(
               styles.getPropertyValue("--header-kicker-width"),
             ) || 420;
-          const sectionGap =
-            Number.parseFloat(styles.getPropertyValue("--section-gap")) || 14;
-          const maxSocialWidth =
-            Number.parseFloat(styles.getPropertyValue("--social-max-width")) ||
-            180;
-          const availableSocialWidth = qr.x - chat.x - sectionGap;
-          const socialWidth = Math.max(
-            100,
-            Math.min(maxSocialWidth, availableSocialWidth),
-          );
-
           headerKickers.style.width = `${kickerWidth}px`;
           headerKickers.style.left = `${qr.x + qr.width - kickerWidth - headerLeft}px`;
 
-          socialLinks.style.left = `${qr.x - socialWidth - sectionGap}px`;
-          socialLinks.style.width = `${socialWidth}px`;
-          socialLinks.style.top = `${qr.y + (qr.height - socialLinks.offsetHeight) / 2}px`;
+          socialLinks.style.left = `${socials.x}px`;
+          socialLinks.style.top = `${socials.y}px`;
+          socialLinks.style.width = `${socials.width}px`;
+          socialLinks.style.height = `${socials.height}px`;
         }
 
         function render() {
@@ -280,7 +271,7 @@
           frames.replaceChildren();
           guides.replaceChildren();
           for (const [slot, rect] of Object.entries(layout.slots)) {
-            if (slot !== "qr") makeFrame(rect, slot);
+            if (slot !== "qr" && slot !== "socials") makeFrame(rect, slot);
             if (sceneMode) continue;
             const guide = document.createElement("div");
             guide.className = `slot-guide${slot === selected ? " selected" : ""}`;

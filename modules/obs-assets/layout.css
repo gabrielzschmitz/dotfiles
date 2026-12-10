@@ -593,8 +593,13 @@ body.undoing .sidebar {
   left: 1400px;
   top: 92px;
   width: var(--social-max-width);
+  height: 180px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   margin: 0;
   padding: 0;
+  overflow: hidden;
   list-style: none;
   z-index: 1;
 }

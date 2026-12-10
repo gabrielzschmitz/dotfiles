@@ -429,13 +429,14 @@ if not layout_path.exists():
     shutil.copyfile(assets / "layout.json", layout_path)
     os.chmod(layout_path, 0o600)
 layout_data = load_json(layout_path)
-if "qr" not in layout_data.get("slots", {}):
-    layout_data.setdefault("slots", {})["qr"] = {
-        "x": 1750,
-        "y": 38,
-        "width": 120,
-        "height": 160,
-    }
+default_layout = load_json(assets / "layout.json")
+layout_slots = layout_data.setdefault("slots", {})
+layout_migrated = False
+for slot_name, slot in default_layout["slots"].items():
+    if slot_name not in layout_slots:
+        layout_slots[slot_name] = slot
+        layout_migrated = True
+if layout_migrated:
     write_json(layout_path, layout_data)
 configure_stream_layout(collection, layout_data, previous_title_source)
 if not chat_secret_path.exists() and collection_path.exists():
