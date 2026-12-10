@@ -315,7 +315,6 @@ input:focus-visible,
   width: calc(var(--canvas-width) * var(--canvas-scale));
   height: calc(var(--canvas-height) * var(--canvas-scale));
   margin: auto;
-  border: 1px solid var(--light-border);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.28);
 }
 
@@ -328,9 +327,7 @@ input:focus-visible,
   transform: scale(var(--canvas-scale));
   transform-origin: top left;
   background: var(--bg-color);
-  border-color: var(--burgundy-hover);
-  border-style: solid;
-  border-width: 3px;
+  border: 3px solid var(--burgundy-hover);
 }
 
 .site-frame {
@@ -339,7 +336,6 @@ input:focus-visible,
   top: var(--frame-inset);
   width: calc(var(--canvas-width) - var(--frame-inset) - var(--frame-inset));
   height: calc(var(--canvas-height) - var(--frame-inset) - var(--frame-inset));
-  border: 2px solid var(--border-color);
   background: var(--bg-color);
   pointer-events: none;
 }
