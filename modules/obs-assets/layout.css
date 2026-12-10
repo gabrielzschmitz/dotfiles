@@ -573,7 +573,7 @@ body.undoing .sidebar {
 .scene-title {
   position: absolute;
   top: 42px;
-  left: 41px;
+  left: var(--site-header-left);
   color: var(--text-color);
   transform: scale(0.787921369, 0.779999971);
   transform-origin: top left;
