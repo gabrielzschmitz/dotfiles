@@ -86,7 +86,7 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
     icon_files = {"GZS-BG.svg", "obs-layout-editor.svg"}
 
     class Handler(BaseHTTPRequestHandler):
-        server_version = "OBSLayoutEditor/1"
+        server_version = "Dispositum/1"
 
         def load_layout(self):
             return validate_layout(json.loads(layout_path.read_text()))
@@ -103,10 +103,7 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                 raise ValueError("Invalid layout history file.")
             return {
                 "version": 1,
-                "undo": [
-                    validate_layout(entry)
-                    for entry in history["undo"][-50:]
-                ],
+                "undo": [validate_layout(entry) for entry in history["undo"][-50:]],
             }
 
         def history_state(self, history):
@@ -191,7 +188,9 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                 self.send_error(404)
                 return
             if self.headers.get("Origin") != f"http://127.0.0.1:{port}":
-                self.send_json(403, {"error": "Only local editor requests are allowed."})
+                self.send_json(
+                    403, {"error": "Only local editor requests are allowed."}
+                )
                 return
             if self.path == "/api/undo":
                 with history_lock:
@@ -288,7 +287,7 @@ def main():
             args.port,
         ),
     )
-    print(f"OBS layout editor: http://127.0.0.1:{args.port}")
+    print(f"Dispositum: http://127.0.0.1:{args.port}")
     server.serve_forever()
 
 
