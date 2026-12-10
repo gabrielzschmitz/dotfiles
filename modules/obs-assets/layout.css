@@ -112,6 +112,12 @@
   --canvas-width: 1920px;
   --canvas-height: 1080px;
   --frame-inset: 6px;
+  --site-header-width: 1350px;
+  --site-header-left: 50px;
+  --site-header-top: 16px;
+  --header-kicker-width: 420px;
+  --section-gap: 14px;
+  --social-max-width: 220px;
   --canvas-scale: 1;
   --font-size-panel: 0.9rem;
   --font-size-panel-title: 1.1rem;
@@ -337,18 +343,28 @@ input:focus-visible,
 
 .site-header {
   position: absolute;
-  left: 50px;
-  top: 16px;
-  width: 1820px;
+  left: var(--site-header-left);
+  top: var(--site-header-top);
+  width: var(--site-header-width);
   height: 160px;
   border-bottom: 3px double var(--border-color);
   padding-bottom: 20px;
 }
 
 .header-kickers {
+  position: absolute;
+  top: 0;
+  left: 1400px;
+  z-index: 3;
+  width: var(--header-kicker-width);
   display: flex;
   justify-content: flex-end;
   gap: 16px;
+}
+
+.header-kickers .kicker {
+  margin-bottom: 0;
+  white-space: nowrap;
 }
 
 .kicker {
@@ -570,6 +586,62 @@ body.undoing .sidebar {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.social-links {
+  position: absolute;
+  left: 1400px;
+  top: 92px;
+  width: var(--social-max-width);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  z-index: 1;
+}
+
+.social-links > li:first-child {
+  margin-top: 0;
+  border-top: 1px dashed var(--light-border);
+}
+
+.social-links > li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px dashed var(--light-border);
+  font-size: 0.9rem;
+  line-height: 1.05;
+}
+
+.social-links > li:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.social-links .social-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+  color: var(--burgundy);
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.social-links .article-link {
+  color: var(--text-subtle);
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  line-height: 1.05;
+  letter-spacing: 0.2px;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.social-links .article-link:hover {
+  color: var(--burgundy-hover);
+  text-decoration: underline;
 }
 
 body.scene-mode .app {

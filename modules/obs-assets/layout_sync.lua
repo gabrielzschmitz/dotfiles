@@ -7,6 +7,7 @@ local slots = {
     display = { source = "Display", bounds_type = 1 },
     webcam = { source = "Webcam", bounds_type = 2, mirror_x = true },
     chat = { source = "Restream Chat", bounds_type = 1 },
+    qr = { source = "Livepix QR", bounds_type = 2 },
 }
 
 local function number_field(object, key)

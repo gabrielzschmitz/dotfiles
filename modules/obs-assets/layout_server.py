@@ -9,6 +9,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 
+DEFAULT_QR_SLOT = {"x": 1750, "y": 38, "width": 120, "height": 160}
+
+
 def validate_layout(value):
     if not isinstance(value, dict) or value.get("version") != 1:
         raise ValueError("Unsupported layout format.")
@@ -22,8 +25,16 @@ def validate_layout(value):
         raise ValueError("Title cannot contain control characters.")
 
     slots = value.get("slots")
-    if not isinstance(slots, dict) or set(slots) != {"display", "webcam", "chat"}:
+    required_slots = {"display", "webcam", "chat"}
+    allowed_slots = required_slots | {"qr"}
+    if (
+        not isinstance(slots, dict)
+        or not required_slots.issubset(slots)
+        or not set(slots).issubset(allowed_slots)
+    ):
         raise ValueError("Layout must define Display, Webcam, and Chat slots.")
+    slots = dict(slots)
+    slots.setdefault("qr", DEFAULT_QR_SLOT)
 
     normalized = {
         "version": 1,
@@ -68,6 +79,7 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
         "courier-prime-latin.woff2",
         "noto-egyptian-hieroglyphs.woff2",
     }
+    icon_files = {"GZS-BG.svg"}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "OBSLayoutEditor/1"
@@ -144,6 +156,13 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                     return
                 asset_path = font_dir / name
                 content_type = "font/woff2"
+            elif self.path.startswith("/icons/"):
+                name = self.path.removeprefix("/icons/")
+                if name not in icon_files:
+                    self.send_error(404)
+                    return
+                asset_path = page_path.parent / name
+                content_type = "image/svg+xml"
             elif self.path in {"/", "/scene"}:
                 asset_path = page_path
                 content_type = "text/html; charset=utf-8"

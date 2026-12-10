@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import copy
 import json
 import os
 import shutil
@@ -196,6 +197,159 @@ def configure_stream_layout(collection, layout_data, previous_title_source=None)
             "height": round(layout_data["slots"]["chat"]["height"]),
         }
     )
+
+    qr_name = "Livepix QR"
+    qr_uuid = "b14d110b-ef80-4c54-9db0-31df786dd98a"
+    qr_url = "https://widget.livepix.gg/embed/d252ba7d-1746-4a14-ab1c-6fb3a26fba27"
+    qr_source = next(
+        (source for source in sources if source.get("name") == qr_name),
+        None,
+    )
+    if qr_source is None:
+        qr_source = copy.deepcopy(chat)
+        sources.append(qr_source)
+    qr_source.update(
+        {
+            "name": qr_name,
+            "uuid": qr_uuid,
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+        }
+    )
+    qr_source.setdefault("settings", {}).update(
+        {
+            "url": qr_url,
+            "width": 240,
+            "height": 320,
+            "fps": 30,
+            "shutdown": False,
+            "restart_when_active": False,
+            "css": "",
+        }
+    )
+
+    livepix_name = "Livepix Alerts"
+    livepix_uuid = "74b99c57-3cb6-4d35-9df5-8ac3f77e2c6e"
+    livepix_url = "https://widget.livepix.gg/embed/cb671186-b4bc-4e33-b1aa-e751d473541a"
+    livepix = next(
+        (source for source in sources if source.get("name") == livepix_name),
+        None,
+    )
+    if livepix is None:
+        livepix = copy.deepcopy(chat)
+        livepix.update(
+            {
+                "name": livepix_name,
+                "uuid": livepix_uuid,
+                "id": "browser_source",
+                "versioned_id": "browser_source",
+            }
+        )
+        sources.append(livepix)
+    livepix.update(
+        {
+            "name": livepix_name,
+            "uuid": livepix_uuid,
+            "id": "browser_source",
+            "versioned_id": "browser_source",
+        }
+    )
+    livepix.setdefault("settings", {}).update(
+        {
+            "url": livepix_url,
+            "width": 800,
+            "height": 600,
+            "fps": 30,
+            "shutdown": False,
+            "restart_when_active": False,
+            "css": "",
+        }
+    )
+
+    livepix_item = next(
+        (item for item in items if item.get("name") == livepix_name),
+        None,
+    )
+    if livepix_item is None:
+        livepix_item = copy.deepcopy(items[0])
+        livepix_item.update(
+            {
+                "name": livepix_name,
+                "source_uuid": livepix_uuid,
+                "visible": True,
+                "locked": True,
+                "id": max(item.get("id", 0) for item in items) + 1,
+            }
+        )
+        items.append(livepix_item)
+    livepix_item.update(
+        {
+            "pos": {"x": 560.0, "y": 240.0},
+            "pos_rel": {"x": -0.740740741, "y": -0.555555556},
+            "scale_ref": canvas,
+            "scale": {"x": 1.0, "y": 1.0},
+            "scale_rel": {"x": 1.0, "y": 1.0},
+            "rot": 0.0,
+            "align": 5,
+            "bounds_type": 0,
+            "bounds_align": 0,
+            "bounds_crop": False,
+            "bounds": {"x": 0.0, "y": 0.0},
+            "bounds_rel": {"x": 0.0, "y": 0.0},
+            "crop_left": 0,
+            "crop_top": 0,
+            "crop_right": 0,
+            "crop_bottom": 0,
+        }
+    )
+
+    qr_item = next(
+        (item for item in items if item.get("name") == qr_name),
+        None,
+    )
+    if qr_item is None:
+        qr_item = copy.deepcopy(items[0])
+        qr_item.update(
+            {
+                "name": qr_name,
+                "source_uuid": qr_uuid,
+                "visible": True,
+                "locked": True,
+                "id": max(item.get("id", 0) for item in items) + 1,
+            }
+        )
+        items.append(qr_item)
+    qr_rect = layout_data["slots"]["qr"]
+    qr_item.update(
+        {
+            "pos": {"x": qr_rect["x"], "y": qr_rect["y"]},
+            "pos_rel": {
+                "x": qr_rect["x"] / 540.0 - 1920.0 / 1080.0,
+                "y": qr_rect["y"] / 540.0 - 1.0,
+            },
+            "scale_ref": canvas,
+            "scale": {"x": 1.0, "y": 1.0},
+            "scale_rel": {"x": 1.0, "y": 1.0},
+            "rot": 0.0,
+            "align": 5,
+            "bounds_type": 2,
+            "bounds_align": 0,
+            "bounds_crop": False,
+            "bounds": {
+                "x": qr_rect["width"],
+                "y": qr_rect["height"],
+            },
+            "bounds_rel": {
+                "x": qr_rect["width"] / 540.0,
+                "y": qr_rect["height"] / 540.0,
+            },
+            "crop_left": 0,
+            "crop_top": 0,
+            "crop_right": 0,
+            "crop_bottom": 0,
+        }
+    )
+
     for source in sources:
         if source.get("id") not in {"scene", "group"}:
             continue
@@ -275,6 +429,14 @@ if not layout_path.exists():
     shutil.copyfile(assets / "layout.json", layout_path)
     os.chmod(layout_path, 0o600)
 layout_data = load_json(layout_path)
+if "qr" not in layout_data.get("slots", {}):
+    layout_data.setdefault("slots", {})["qr"] = {
+        "x": 1750,
+        "y": 38,
+        "width": 120,
+        "height": 160,
+    }
+    write_json(layout_path, layout_data)
 configure_stream_layout(collection, layout_data, previous_title_source)
 if not chat_secret_path.exists() and collection_path.exists():
     current_url = restream_chat_url(load_json(collection_path))
