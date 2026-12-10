@@ -327,7 +327,8 @@ input:focus-visible,
   transform: scale(var(--canvas-scale));
   transform-origin: top left;
   background: var(--bg-color);
-  border: 3px solid var(--burgundy-hover);
+  border: 0;
+  box-shadow: inset 0 0 0 3px var(--burgundy-hover);
 }
 
 .site-frame {
@@ -373,7 +374,7 @@ input:focus-visible,
   background-color: var(--burgundy);
   color: var(--badge-text);
   font-family: var(--font-serif);
-  font-size: 0.75rem;
+  font-size: 0.9rem;
   font-weight: 600;
   letter-spacing: 2px;
 }
