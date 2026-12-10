@@ -83,7 +83,7 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
         "courier-prime-latin.woff2",
         "noto-egyptian-hieroglyphs.woff2",
     }
-    icon_files = {"GZS-BG.svg", "obs-layout-editor.svg"}
+    icon_files = {"GZS-BG.svg", "dispositum.svg"}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "Dispositum/1"

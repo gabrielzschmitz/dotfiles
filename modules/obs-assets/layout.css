@@ -328,6 +328,9 @@ input:focus-visible,
   transform: scale(var(--canvas-scale));
   transform-origin: top left;
   background: var(--bg-color);
+  border-color: var(--burgundy-hover);
+  border-style: solid;
+  border-width: 3px;
 }
 
 .site-frame {
@@ -672,9 +675,5 @@ body.scene-mode .canvas-wrap {
 @media (max-width: 850px) {
   .app {
     grid-template-columns: 1fr;
-  }
-
-  .sidebar {
-    border-bottom: 1px solid var(--light-border);
   }
 }
