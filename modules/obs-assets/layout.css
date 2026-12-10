@@ -619,12 +619,6 @@ body.undoing .sidebar {
   line-height: 1.05;
 }
 
-.social-links > li:last-child {
-  margin-bottom: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
-}
-
 .social-links .social-icon {
   display: block;
   width: 18px;
