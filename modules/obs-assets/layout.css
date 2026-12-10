@@ -413,8 +413,8 @@ input:focus-visible,
 .header-emblems {
   position: absolute;
   top: 100px;
-  left: 0;
-  right: 0;
+  left: calc(-1 * var(--site-header-left));
+  width: var(--canvas-width);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -615,7 +615,7 @@ body.undoing .sidebar {
   gap: 10px;
   padding-bottom: 5px;
   border-bottom: 1px dashed var(--light-border);
-  font-size: 0.9rem;
+  font-size: 1.1rem;
   line-height: 1.05;
 }
 
@@ -637,7 +637,7 @@ body.undoing .sidebar {
 .social-links .article-link {
   color: var(--text-subtle);
   font-family: var(--font-serif);
-  font-size: 0.9rem;
+  font-size: 1.1rem;
   line-height: 1.05;
   letter-spacing: 0.2px;
   text-decoration: none;
