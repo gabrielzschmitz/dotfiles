@@ -34,6 +34,7 @@
         devour
         gdu
         nudu
+        boomer
         openvpn
         yt-dlp
       ];

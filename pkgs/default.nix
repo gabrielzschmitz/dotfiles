@@ -21,4 +21,6 @@ final: prev: {
   };
 
   pipette = final.callPackage ./pipette { };
+
+  boomer = final.callPackage ./boomer { };
 }
