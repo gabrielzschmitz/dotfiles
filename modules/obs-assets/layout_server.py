@@ -14,6 +14,70 @@ DEFAULT_SLOTS = {
     "socials": {"x": 1419.414, "y": 93.699, "width": 207.329, "height": 181.372},
 }
 
+SLOT_LABELS = {
+    "display": "Desktop",
+    "webcam": "Webcam",
+    "chat": "Chat",
+    "qr": "Livepix QR",
+    "socials": "Social links",
+}
+
+
+def format_number(value):
+    rounded = round(value)
+    if abs(value - rounded) < 0.05:
+        return str(rounded)
+    return f"{value:.1f}"
+
+
+def geometry_detail(rect):
+    return (
+        f"x {format_number(rect['x'])} · y {format_number(rect['y'])} · "
+        f"{format_number(rect['width'])}×{format_number(rect['height'])}"
+    )
+
+
+def describe_change(before, after):
+    labels = []
+    details = []
+    if before.get("title") != after.get("title"):
+        labels.append("Stream title changed")
+    before_slots = before.get("slots", {})
+    after_slots = after.get("slots", {})
+    for name in SLOT_LABELS:
+        previous = before_slots.get(name)
+        current = after_slots.get(name)
+        if previous == current:
+            continue
+        if current is None:
+            labels.append(f"{SLOT_LABELS[name]} removed")
+            continue
+        if previous is None:
+            verb = "added"
+        else:
+            moved = (
+                previous.get("x") != current.get("x")
+                or previous.get("y") != current.get("y")
+            )
+            resized = (
+                previous.get("width") != current.get("width")
+                or previous.get("height") != current.get("height")
+            )
+            verb = (
+                "moved and resized"
+                if moved and resized
+                else "moved"
+                if moved
+                else "resized"
+                if resized
+                else "changed"
+            )
+        labels.append(f"{SLOT_LABELS[name]} {verb}")
+        details.append(f"{SLOT_LABELS[name]} at {geometry_detail(current)}")
+    if not labels:
+        return "Layout saved", ""
+    return " · ".join(labels), " · ".join(details)
+
 
 def validate_layout(value):
     if not isinstance(value, dict) or value.get("version") != 1:
@@ -93,24 +157,60 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
 
         def load_history(self):
             if not history_path.exists():
-                return {"version": 1, "undo": []}
+                return {"version": 1, "undo": [], "redo": []}
             history = json.loads(history_path.read_text())
             if (
                 not isinstance(history, dict)
                 or history.get("version") != 1
                 or not isinstance(history.get("undo"), list)
+                or not isinstance(history.get("redo", []), list)
             ):
                 raise ValueError("Invalid layout history file.")
             return {
                 "version": 1,
                 "undo": [validate_layout(entry) for entry in history["undo"][-50:]],
+                "redo": [
+                    validate_layout(entry)
+                    for entry in history.get("redo", [])[-50:]
+                ],
             }
 
-        def history_state(self, history):
+        def history_state(self, history, current):
+            undo = history["undo"]
+            redo = history["redo"]
+            timeline = undo + [current] + list(reversed(redo))
+            current_index = len(undo)
+            entries = []
+            for index in range(len(timeline) - 1, -1, -1):
+                if index == current_index:
+                    label, detail, kind = "Current state", "", "current"
+                elif index > current_index:
+                    label, detail = describe_change(
+                        timeline[index - 1], timeline[index]
+                    )
+                    kind = "redo"
+                else:
+                    label, detail = describe_change(
+                        timeline[index], timeline[index + 1]
+                    )
+                    kind = "undo"
+                entries.append(
+                    {
+                        "index": index,
+                        "label": label,
+                        "detail": detail,
+                        "kind": kind,
+                    }
+                )
             return {
-                "can_undo": bool(history["undo"]),
-                "count": len(history["undo"]),
+                "can_undo": bool(undo),
+                "count": len(undo),
+                "can_redo": bool(redo),
+                "redo_count": len(redo),
                 "limit": 50,
+                "position": current_index + 1,
+                "total": len(timeline),
+                "entries": entries,
             }
 
         def write_json_atomic(self, path, value):
@@ -141,10 +241,11 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
             if self.path == "/api/history":
                 try:
                     history = self.load_history()
+                    current = self.load_layout()
                 except (OSError, ValueError, json.JSONDecodeError) as error:
                     self.send_json(500, {"error": str(error)})
                     return
-                self.send_json(200, self.history_state(history))
+                self.send_json(200, self.history_state(history, current))
                 return
 
             if self.path == "/layout.css":
@@ -184,7 +285,12 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
             self.wfile.write(payload)
 
         def do_POST(self):
-            if self.path not in {"/api/layout", "/api/undo"}:
+            if self.path not in {
+                "/api/layout",
+                "/api/undo",
+                "/api/redo",
+                "/api/history/jump",
+            }:
                 self.send_error(404)
                 return
             if self.headers.get("Origin") != f"http://127.0.0.1:{port}":
@@ -192,22 +298,42 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                     403, {"error": "Only local editor requests are allowed."}
                 )
                 return
-            if self.path == "/api/undo":
+            if self.path in {"/api/undo", "/api/redo"}:
                 with history_lock:
                     try:
                         history = self.load_history()
-                        if not history["undo"]:
-                            self.send_json(
-                                409,
-                                {
-                                    "error": "Nothing to undo.",
-                                    "history": self.history_state(history),
-                                },
-                            )
-                            return
                         current = self.load_layout()
-                        previous = history["undo"].pop()
-                        self.write_json_atomic(layout_path, previous)
+                        if self.path == "/api/undo":
+                            if not history["undo"]:
+                                self.send_json(
+                                    409,
+                                    {
+                                        "error": "Nothing to undo.",
+                                        "history": self.history_state(
+                                            history, current
+                                        ),
+                                    },
+                                )
+                                return
+                            target = history["undo"].pop()
+                            history["redo"].append(current)
+                            history["redo"] = history["redo"][-50:]
+                        else:
+                            if not history["redo"]:
+                                self.send_json(
+                                    409,
+                                    {
+                                        "error": "Nothing to redo.",
+                                        "history": self.history_state(
+                                            history, current
+                                        ),
+                                    },
+                                )
+                                return
+                            target = history["redo"].pop()
+                            history["undo"].append(current)
+                            history["undo"] = history["undo"][-50:]
+                        self.write_json_atomic(layout_path, target)
                         self.write_json_atomic(history_path, history)
                     except (OSError, ValueError, json.JSONDecodeError) as error:
                         self.send_json(500, {"error": str(error)})
@@ -216,8 +342,8 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                     200,
                     {
                         "saved": True,
-                        "layout": previous,
-                        "history": self.history_state(history),
+                        "layout": target,
+                        "history": self.history_state(history, target),
                     },
                 )
                 return
@@ -230,13 +356,50 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                 if length < 1 or length > 16384:
                     raise ValueError("Invalid request size.")
                 body = self.rfile.read(length)
-                value = validate_layout(json.loads(body))
+                payload = json.loads(body)
+                if self.path == "/api/history/jump":
+                    index = (
+                        payload.get("index")
+                        if isinstance(payload, dict)
+                        else None
+                    )
+                    if isinstance(index, bool) or not isinstance(index, int):
+                        raise ValueError("History index must be an integer.")
+                    with history_lock:
+                        history = self.load_history()
+                        current = self.load_layout()
+                        timeline = (
+                            history["undo"]
+                            + [current]
+                            + list(reversed(history["redo"]))
+                        )
+                        if index < 0 or index >= len(timeline):
+                            raise ValueError("History position is out of range.")
+                        target = timeline[index]
+                        history["undo"] = timeline[:index][-50:]
+                        history["redo"] = list(
+                            reversed(timeline[index + 1 :])
+                        )[-50:]
+                        self.write_json_atomic(layout_path, target)
+                        self.write_json_atomic(history_path, history)
+                    self.send_json(
+                        200,
+                        {
+                            "saved": True,
+                            "layout": target,
+                            "history": self.history_state(history, target),
+                        },
+                    )
+                    return
+
+                value = validate_layout(payload)
                 with history_lock:
                     history = self.load_history()
                     current = self.load_layout()
                     if value != current:
                         history["undo"].append(current)
                         history["undo"] = history["undo"][-50:]
+                        history["redo"] = []
                         self.write_json_atomic(layout_path, value)
                         self.write_json_atomic(history_path, history)
             except (OSError, ValueError, json.JSONDecodeError) as error:
@@ -247,7 +410,7 @@ def make_handler(layout_path, history_path, page_path, css_path, font_dir, port)
                 {
                     "saved": True,
                     "layout": value,
-                    "history": self.history_state(history),
+                    "history": self.history_state(history, value),
                 },
             )
 

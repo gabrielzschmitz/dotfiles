@@ -23,11 +23,36 @@
         </label>
         <div class="slot-list" id="slot-list"></div>
         <div class="history-controls">
-          <button id="undo-button" class="filter-btn" type="button" disabled>
-            Undo · Ctrl+Z
+          <button
+            id="undo-button"
+            class="filter-btn"
+            type="button"
+            title="Ctrl+Z"
+            disabled
+          >
+            Undo
+          </button>
+          <button
+            id="redo-button"
+            class="filter-btn"
+            type="button"
+            title="Ctrl+Shift+Z or Ctrl+Y"
+            disabled
+          >
+            Redo
           </button>
           <span id="history-count">0/50</span>
         </div>
+        <details class="history-menu" id="history-menu">
+          <summary>
+            <span>History</span>
+            <span id="history-position">0/50</span>
+          </summary>
+          <div class="history-menu-body">
+            <ol class="history-list" id="history-list"></ol>
+            <p class="history-empty" id="history-empty">No edits yet.</p>
+          </div>
+        </details>
         <div class="fields">
           <label>X<input data-key="x" type="number" step="1" /></label>
           <label>Y<input data-key="y" type="number" step="1" /></label>
@@ -40,8 +65,10 @@
         </div>
         <p class="help">
           Drag slot to move. Drag yellow corner to resize. Changes save to
-          <code>layout.json</code> and apply in OBS. Ctrl+Z restores one of the
-          last 50 saved edits.
+          <code>layout.json</code> and apply in OBS. Ctrl+Z undoes,
+          Ctrl+Shift+Z or Ctrl+Y redoes, or click any history row to jump to
+          it. History is stored in
+          <code>~/.config/obs-studio/layout-history.json</code>.
         </p>
         <div id="status">Loading layout…</div>
       </aside>
@@ -197,7 +224,11 @@
         const titleInput = document.querySelector("#title-text");
         const sceneTitle = document.querySelector(".scene-title");
         const undoButton = document.querySelector("#undo-button");
+        const redoButton = document.querySelector("#redo-button");
         const historyCount = document.querySelector("#history-count");
+        const historyPosition = document.querySelector("#history-position");
+        const historyList = document.querySelector("#history-list");
+        const historyEmpty = document.querySelector("#history-empty");
         const fields = [...document.querySelectorAll("input[data-key]")];
         const list = document.querySelector("#slot-list");
         let layout;
@@ -205,7 +236,16 @@
         let drag = null;
         let saveTimer = null;
         let saveQueue = Promise.resolve();
-        let historyState = { can_undo: false, count: 0, limit: 50 };
+        let historyState = {
+          can_undo: false,
+          count: 0,
+          can_redo: false,
+          redo_count: 0,
+          limit: 50,
+          position: 1,
+          total: 1,
+          entries: [],
+        };
         let undoing = false;
 
         function setStatus(message, error = false) {
@@ -216,7 +256,40 @@
         function setHistory(state) {
           historyState = state;
           undoButton.disabled = !state.can_undo || undoing;
+          redoButton.disabled = !state.can_redo || undoing;
           historyCount.textContent = `${state.count}/${state.limit}`;
+          const position = state.position || state.count + 1;
+          const total = state.total || state.count + 1;
+          historyPosition.textContent = `${position}/${total}`;
+          historyList.replaceChildren();
+          const entries = Array.isArray(state.entries) ? state.entries : [];
+          for (const entry of entries) {
+            const index = Number.isInteger(entry.index) ? entry.index : null;
+            const entryKind = entry.kind || "undo";
+            const item = document.createElement("li");
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "history-entry";
+            button.dataset.index = index === null ? "" : String(index);
+            button.dataset.kind = entryKind;
+            button.disabled = entryKind === "current" || index === null;
+            const label = document.createElement("span");
+            label.className = "history-label";
+            label.textContent = entry.label;
+            const kind = document.createElement("span");
+            kind.className = "history-kind";
+            kind.textContent = entryKind === "current" ? "now" : entryKind;
+            button.append(label, kind);
+            if (entry.detail) {
+              const detail = document.createElement("span");
+              detail.className = "history-detail";
+              detail.textContent = entry.detail;
+              button.append(detail);
+            }
+            item.append(button);
+            historyList.append(item);
+          }
+          historyEmpty.hidden = entries.length > 0;
         }
 
         function makeFrame(name, slot) {
@@ -423,7 +496,7 @@
           }, delay);
         }
 
-        async function undo() {
+        async function runHistoryAction(endpoint, body, message) {
           if (undoing) return;
           if (drag) {
             drag = null;
@@ -434,6 +507,7 @@
           undoing = true;
           document.body.classList.add("undoing");
           undoButton.disabled = true;
+          redoButton.disabled = true;
           try {
             const hasPendingSave = saveTimer !== null;
             if (hasPendingSave) {
@@ -442,33 +516,61 @@
               queueSave();
             }
             const saveSucceeded = await saveQueue;
-            if (
-              (hasPendingSave && saveSucceeded === false) ||
-              !historyState.can_undo
-            ) {
-              return;
-            }
-            const response = await fetch("/api/undo", {
+            if (hasPendingSave && saveSucceeded === false) return;
+            const response = await fetch(endpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: "{}",
+              body: JSON.stringify(body),
             });
             const result = await response.json();
-            if (!response.ok) throw new Error(result.error || "Undo failed");
+            if (!response.ok) {
+              throw new Error(result.error || "History action failed");
+            }
             layout = result.layout;
             setHistory(result.history);
             render();
-            setStatus("Undid last edit · applying to OBS");
+            setStatus(message);
           } catch (error) {
             setStatus(error.message, true);
           } finally {
             undoing = false;
             document.body.classList.remove("undoing");
             undoButton.disabled = !historyState.can_undo;
+            redoButton.disabled = !historyState.can_redo;
           }
         }
 
+        function undo() {
+          return runHistoryAction(
+            "/api/undo",
+            {},
+            "Undid last edit · applying to OBS",
+          );
+        }
+
+        function redo() {
+          return runHistoryAction(
+            "/api/redo",
+            {},
+            "Redid last edit · applying to OBS",
+          );
+        }
+
+        function jumpToHistory(index) {
+          return runHistoryAction(
+            "/api/history/jump",
+            { index },
+            "Restored history position · applying to OBS",
+          );
+        }
+
         undoButton.addEventListener("click", undo);
+        redoButton.addEventListener("click", redo);
+        historyList.addEventListener("click", (event) => {
+          const button = event.target.closest(".history-entry");
+          if (!button || button.disabled) return;
+          jumpToHistory(Number(button.dataset.index));
+        });
         titleInput.addEventListener("input", () => {
           layout.title = titleInput.value;
           sceneTitle.textContent = layout.title;
@@ -476,13 +578,21 @@
         });
         window.addEventListener("keydown", (event) => {
           if (
-            (event.ctrlKey || event.metaKey) &&
-            event.key.toLowerCase() === "z" &&
-            !event.repeat
+            !(event.ctrlKey || event.metaKey) ||
+            event.altKey ||
+            event.repeat
           ) {
-            event.preventDefault();
-            undo();
+            return;
           }
+          const key = event.key.toLowerCase();
+          const isRedo =
+            (key === "y" && !event.shiftKey) ||
+            (key === "z" && event.shiftKey);
+          const isUndo = key === "z" && !event.shiftKey;
+          if (!isRedo && !isUndo) return;
+          event.preventDefault();
+          if (isRedo) redo();
+          else undo();
         });
 
         for (const input of fields) {
