@@ -268,6 +268,7 @@ generations, collects garbage, then switches the current host.
 | NVIDIA                                            | Open kernel modules, modesetting, and PRIME offload           |
 | Steam / Proton GE                                 | Games with `proton-ge-bin` and PRIME offload                  |
 | DAMX / Linuwu-Sense                               | Acer fan, thermal, battery, and keyboard controls (`machine`) |
+| Howdy / IR camera                                 | Windows Hello-style face authentication (`machine`)           |
 | Neovim                                            | Editor and plugin configuration                               |
 | Dunst                                             | Notification daemon                                           |
 | Zen Browser                                       | Browser with declarative profile, policies, and extensions    |
@@ -285,12 +286,13 @@ define both aspects in one file when appropriate. Host and user selection
 remain explicit in `modules/hosts.nix` and `modules/home-manager.nix`.
 
 `modules/hosts.nix` builds two `nixosConfigurations` from a shared module list.
-VM-only modules (`virtualisation`, `home-manager-vm`) are imported only by `vm`.
-The machine additionally imports `nvidia`, `steam`, and `damx`; DAMX is not
-part of the VM closure. By default the NVIDIA module drives X11 with the
-discrete GPU through PRIME sync; it also adds an `nvidia-optimus` specialisation,
-which Limine lists under every generation next to the default entry, for running
-the desktop on the Intel iGPU with on-demand NVIDIA offload.
+VM-only modules (`virtualisation`, `home-manager-vm`) are imported only by
+`vm`. The machine additionally imports `nvidia`, `steam`, `damx`, `ollama`, and
+`howdy`; those modules are not part of the VM closure. By default, the NVIDIA
+module drives X11 with the discrete GPU through PRIME sync; it also adds an
+`nvidia-optimus` specialisation, which Limine lists under every generation next
+to the default entry, for running the desktop on the Intel iGPU with on-demand
+NVIDIA offload.
 
 ### Acer controls (machine only)
 
@@ -343,6 +345,42 @@ Runtime files remain compatible with upstream: `/var/run/DAMX.sock`,
 If Secure Boot is enabled, the Nix-built `linuwu_sense.ko` must be signed with
 a key enrolled in the firmware, or Secure Boot must be disabled. This
 configuration does not sign the module automatically.
+
+### Face authentication (machine only)
+
+`modules/howdy.nix` enables Howdy through NixOS `services.howdy`. It selects
+the IR stream through a stable `/dev/v4l/by-id` path. It also enables
+`linux-enable-ir-emitter` and adds Howdy to the `login`, `su`, and `sudo` PAM
+services. Ly uses the `login` PAM stack, so it accepts face authentication too.
+
+Howdy is convenience, not a password replacement. PAM uses `sufficient`, so a
+failed face scan still falls back to the password. Face models stay in
+`/var/lib/howdy/models`; snapshots are disabled.
+
+After the first rebuild, configure the IR emitter once:
+
+```sh
+sudo nixos-rebuild switch --flake ~/.dotfiles#machine
+sudo linux-enable-ir-emitter configure
+sudo systemctl restart linux-enable-ir-emitter
+```
+
+Enroll a face model:
+
+```sh
+sudo howdy add
+sudo howdy test
+sudo -i
+```
+
+Emitter calibration is stored outside this repository. If camera numbering
+changes, list the video devices and update `my.howdy.devicePath` and
+`my.howdy.emitterDevice` in `modules/howdy.nix`:
+
+```sh
+v4l2-ctl --list-devices
+ls -l /dev/v4l/by-id
+```
 
 ### Firmware boot order (machine only)
 

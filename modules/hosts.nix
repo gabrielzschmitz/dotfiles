@@ -174,5 +174,6 @@ in
     self.modules.nixos.steam
     self.modules.nixos.damx
     self.modules.nixos.ollama
+    self.modules.nixos.howdy
   ];
 }
