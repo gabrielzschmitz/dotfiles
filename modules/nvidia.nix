@@ -20,6 +20,10 @@
       # The laptop MUX is set to the discrete GPU, so both the internal panel
       # and HDMI-0 are driven directly by NVIDIA. No PRIME sync: that path
       # copies every frame from NVIDIA to the Intel iGPU and adds latency.
+
+      # nvidia-powerd arbitrates CPU/GPU power so the GPU can go above its
+      # 70 W base limit (max 115 W). Without it games stay power-capped.
+      dynamicBoost.enable = true;
     };
 
     # The 620 series NVIDIA X driver dlopens libnvidia-allocator.so.1 for

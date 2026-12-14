@@ -34,5 +34,19 @@
       };
 
       programs.gamemode.enable = true;
+
+      # picom only unredirects windows that cover the whole X screen. With two
+      # monitors the screen is 3648x1080, so a fullscreen game on one output
+      # is never unredirected and every frame goes through the compositor.
+      # GameMode already wraps CS2, so stop picom while a game runs.
+      # GameMode 1.8 pins the game to the P-cores only (0-7 here) when it
+      # detects a hybrid CPU. That leaves the 16 E-cores unused and caps CS2
+      # to 8 CPUs even after the BIOS core restore. Keep the full CPU visible.
+      programs.gamemode.settings.general.pin_cores = false;
+
+      programs.gamemode.settings.custom = {
+        start = "${pkgs.procps}/bin/pkill -x picom";
+        end = "${pkgs.picom}/bin/picom -b --config $HOME/.config/picom/picom.conf";
+      };
     };
 }
