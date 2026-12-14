@@ -11,25 +11,20 @@
 
       modesetting.enable = true;
       nvidiaSettings = true;
-      forceFullCompositionPipeline = true;
 
-      # Use the discrete GPU as the only X11 device. The laptop MUX must be
-      # set to the discrete GPU (or the panel must be wired to it) for this
-      # mode to produce an image.
-      prime = {
-        sync.enable = true;
+      # The full composition pipeline copies every frame instead of letting the
+      # display scan it out directly. picom already composites, so this only
+      # adds a frame of input latency on HDMI-0.
+      forceFullCompositionPipeline = false;
 
-        # IMPORTANT: Keep the actual GPU bus IDs.
-        # Do not clear these!
-        intelBusId = "PCI:0@0:2:0";
-        nvidiaBusId = "PCI:1@0:0:0";
-      };
+      # The laptop MUX is set to the discrete GPU, so both the internal panel
+      # and HDMI-0 are driven directly by NVIDIA. No PRIME sync: that path
+      # copies every frame from NVIDIA to the Intel iGPU and adds latency.
     };
 
-    # The 620 series NVIDIA X driver dlopens libnvidia-allocator.so.1 to
-    # expose PRIME source-output capabilities. Ly only re-exports the
-    # display-manager service environment into the X wrapper, so put the
-    # graphics driver path there or the internal panel stays unavailable.
+    # The 620 series NVIDIA X driver dlopens libnvidia-allocator.so.1 for
+    # PRIME. Keep the driver path in the display-manager environment for the
+    # nvidia-optimus boot entry; Ly only re-exports that environment into X.
     systemd.services.display-manager.environment.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
 
     services.xserver.videoDrivers = [ "nvidia" ];

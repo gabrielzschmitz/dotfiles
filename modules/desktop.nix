@@ -6,11 +6,26 @@
     {
       options.my.wallpaper = lib.mkOption {
         type = lib.types.str;
-        default = "$HOME/pic/wall/icelandiclandscape.jpeg";
+        default = "$HOME/pic/wall/lakebachalpsee.jpg";
         description = "Wallpaper path set by xwallpaper when the X session starts.";
       };
 
-      config.programs.dconf.enable = true;
+      config = {
+        programs.dconf.enable = true;
+
+        # Pointing devices: no pointer acceleration, and do not move the
+        # cursor while typing on the internal keyboard.
+        services.libinput = {
+          enable = true;
+
+          mouse = {
+            accelProfile = "flat";
+            accelSpeed = "0";
+          };
+
+          touchpad.disableWhileTyping = true;
+        };
+      };
     };
 
   flake.modules.homeManager.desktop =

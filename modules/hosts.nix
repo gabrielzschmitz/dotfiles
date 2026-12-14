@@ -78,6 +78,12 @@ in
       # Track the newest stable upstream kernel
       boot.kernelPackages = pkgs.linuxPackages_latest;
 
+      # Desktop latency: full preemption and no downclocking on idle.
+      # intel_pstate ignores EPP under the performance governor, so setting
+      # energy_performance_preference as well only fails with EBUSY.
+      boot.kernelParams = [ "preempt=full" ];
+      powerManagement.cpuFreqGovernor = "performance";
+
       my.display = {
         picom = {
           enable = true;
@@ -102,7 +108,7 @@ in
             external = true;
           }
           {
-            name = "eDP-1-1";
+            name = "DP-0";
             mode = "2560x1600";
             rate = "240";
             rotation = "normal";
@@ -116,7 +122,7 @@ in
         fallbackFramebuffer = "1728x1080";
         fallbackOutputs = [
           {
-            name = "eDP-1-1";
+            name = "DP-0";
             mode = "2560x1600";
             rate = "240";
             rotation = "normal";

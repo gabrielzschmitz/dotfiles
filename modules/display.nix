@@ -253,9 +253,11 @@
               ${pkgs.xrdb}/bin/xrdb -merge "$HOME/.config/X11/Xresources"
               ${pkgs.xsetroot}/bin/xsetroot -xcf "$HOME/.local/share/icons/Simp1eDark/cursors/left_ptr" 24
 
-              ${pkgs.xset}/bin/xset r rate 300 50 &
               ${pkgs.numlockx}/bin/numlockx &
               ${pkgs.setxkbmap}/bin/setxkbmap -model pc104 -layout us -variant alt-intl -option caps:escape &
+              # setxkbmap resets autorepeat to the X defaults (660 ms, 25 Hz),
+              # so the repeat rate must be applied after it, not before.
+              ${pkgs.xset}/bin/xset r rate 300 50 &
 
               ${pkgs.dunst}/bin/dunst &
               ${pkgs.networkmanagerapplet}/bin/nm-applet &
@@ -283,13 +285,14 @@
                 --logfile "$HOME/.cache/X11/nextcloud.log" \
                 --logflush \
                 2>&1 &
-              ${startPicom}
-
-              # Ly does not run setupCommands itself. Apply the NVIDIA PRIME
-              # provider setup before the output layout so reverse-PRIME
-              # outputs such as eDP-1-1 exist.
+              # Ly does not run setupCommands itself. Apply the NVIDIA setup
+              # before the output layout so the outputs exist when xrandr runs.
               ${config.services.xserver.displayManager.setupCommands}
               ${xrandrPrimary}
+
+              # Start picom after the layout exists so it picks up the final
+              # screen size instead of the pre-xrandr framebuffer.
+              ${startPicom}
               ${pkgs.xwallpaper}/bin/xwallpaper --zoom "${config.my.wallpaper}" &
 
               ${dwm}/bin/dwm-bar &
