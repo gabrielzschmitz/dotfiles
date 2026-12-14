@@ -22,7 +22,7 @@
         # default discrete-GPU mode, offload is disabled and Steam uses
         # the primary GPU.
         package = pkgs.steam.override {
-          extraArgs = "-cef-force-gpu";
+          extraArgs = "-cef-disable-gpu";
 
           extraEnv = lib.optionalAttrs config.hardware.nvidia.prime.offload.enable {
             __NV_PRIME_RENDER_OFFLOAD = "1";
