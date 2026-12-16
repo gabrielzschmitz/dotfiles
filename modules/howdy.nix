@@ -16,6 +16,12 @@
           default = "video2";
           description = "V4L device name used by linux-enable-ir-emitter.";
         };
+
+        darkThreshold = lib.mkOption {
+          type = lib.types.int;
+          default = 100;
+          description = "Howdy dark frame threshold (higher = accept darker IR frames).";
+        };
       };
 
       config = {
@@ -24,7 +30,10 @@
           control = "sufficient";
 
           settings = {
-            video.device_path = config.my.howdy.devicePath;
+            video = {
+              device_path = config.my.howdy.devicePath;
+              dark_threshold = config.my.howdy.darkThreshold;
+            };
 
             snapshots = {
               save_failed = false;
