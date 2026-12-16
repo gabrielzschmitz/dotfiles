@@ -81,7 +81,12 @@ in
       # Desktop latency: full preemption and no downclocking on idle.
       # intel_pstate ignores EPP under the performance governor, so setting
       # energy_performance_preference as well only fails with EBUSY.
-      boot.kernelParams = [ "preempt=full" ];
+      boot.kernelParams = [
+        "preempt=full"
+        # Laptop panel native 2k. HDMI dark until X login (dpms/udev).
+        "video=eDP-1:2560x1600@240"
+        "video=HDMI-A-1:1920x1080@60"
+      ];
       powerManagement.cpuFreqGovernor = "performance";
 
       my.display = {

@@ -22,9 +22,13 @@ let
   ];
 in
 {
-  flake.modules.nixos.boot = {
+  flake.modules.nixos.boot = { pkgs, ... }: {
     # Match the Limine palette on all virtual consoles.
     console.colors = palette;
+    # Readable font on 2560x1600 laptop panel.
+    console.font = "ter-v32n";
+    console.packages = [ pkgs.terminus_font ];
+    console.earlySetup = true;
 
     # Bootloader
     boot.loader = {
@@ -34,7 +38,8 @@ in
       limine = {
         enable = true;
         maxGenerations = 5;
-        resolution = "1920x1080x32";
+        # Use laptop panel native resolution (2560x1600) for readable TUI.
+        resolution = "2560x1600x32";
 
         style = {
           # Background
@@ -44,7 +49,7 @@ in
 
           # Menu interface
           interface = {
-            resolution = "1920x1080";
+            resolution = "2560x1600";
             branding = "NIXOS";
             brandingColor = "61AFEF";
             helpColor = "ABB2BF";

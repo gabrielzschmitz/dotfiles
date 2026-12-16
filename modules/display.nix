@@ -11,8 +11,10 @@
     let
       dwm = inputs.dwm.packages.${pkgs.stdenv.hostPlatform.system}.default;
       lyTtyPalette = pkgs.writeShellScript "ly-tty-palette" ''
-        # Reset the console, then set its default background and foreground.
-        printf '\033c\033]P014171C\033]P7ABB2BF' > /dev/tty1
+        # Reset console, then set One Dark bg/fg. Apply to all active VTs.
+        for tty in /dev/tty[1-6]; do
+          printf '\033c\033]P014171C\033]P7ABB2BF' > "$tty" 2>/dev/null || true
+        done
       '';
 
       outputType = lib.types.submodule {
@@ -239,8 +241,35 @@
           };
         };
 
-        # Set the palette before Ly starts.
+        # HDMI dark until X login. Keep Ly/boot TTY on laptop panel only.
+        services.udev.extraRules = lib.mkAfter ''
+          ACTION=="add", SUBSYSTEM=="drm", KERNEL=="card*-HDMI-*", RUN+="${pkgs.runtimeShell} -c 'echo Off > /sys/class/drm/%k/dpms'"
+        '';
+
+        systemd.services.tty-laptop-only = {
+          description = "Keep HDMI off until login";
+          wantedBy = [ "multi-user.target" ];
+          before = [ "display-manager.service" ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+          script = ''
+            ${pkgs.fbset}/bin/fbset -fb /dev/fb0 -g 2560 1600 2560 1600 32 2>/dev/null || true
+            for p in /sys/class/drm/*HDMI*/dpms; do
+              echo Off > "$p" 2>/dev/null || true
+            done
+          '';
+        };
+
         systemd.services.display-manager.serviceConfig.ExecStartPre = [
+          "${pkgs.writeShellScript "ly-laptop-only" ''
+            # Force laptop fb to native 2560x1600; keep HDMI dark for Ly.
+            ${pkgs.fbset}/bin/fbset -fb /dev/fb0 -g 2560 1600 2560 1600 32 2>/dev/null || true
+            for p in /sys/class/drm/*HDMI*/dpms; do
+              echo Off > "$p" 2>/dev/null || true
+            done
+          ''}"
           "${lyTtyPalette}"
         ];
 
@@ -288,6 +317,9 @@
               # Ly does not run setupCommands itself. Apply the NVIDIA setup
               # before the output layout so the outputs exist when xrandr runs.
               ${config.services.xserver.displayManager.setupCommands}
+              # Wake HDMI for X session only (kernel boot kept it off).
+              ${pkgs.xrandr}/bin/xrandr --output HDMI-0 --auto 2>/dev/null || true
+              ${pkgs.xrandr}/bin/xrandr --output HDMI-1-0 --auto 2>/dev/null || true
               ${xrandrPrimary}
 
               # Start picom after the layout exists so it picks up the final
