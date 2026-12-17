@@ -180,5 +180,6 @@ in
     self.modules.nixos.damx
     self.modules.nixos.ollama
     self.modules.nixos.howdy
+    self.modules.nixos.ultimate2
   ];
 }

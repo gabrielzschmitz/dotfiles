@@ -21,4 +21,6 @@ final: prev: {
   pipette = final.callPackage ./pipette { };
 
   boomer = final.callPackage ./boomer { };
+
+  ultimate2 = final.callPackage ./8bitdo-ultimate2 { };
 }
