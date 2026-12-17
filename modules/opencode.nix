@@ -46,8 +46,9 @@ in
 
           experimental.todo = true;
 
-          # Local Ollama: fast (gemma4:12b) + quality (qwen3.5:9b thinking)
-          model = "ollama/qwen3.5:9b";
+          # Default model. For local Ollama, uncomment line below and enable ollama module in hosts.nix.
+          model = "opencode/big-pickle";
+          # model = "ollama/qwen3.5:9b";
           providers = {
             ollama = {
               settings = {

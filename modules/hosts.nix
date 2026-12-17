@@ -178,7 +178,7 @@ in
     self.modules.nixos.nvidia
     self.modules.nixos.steam
     self.modules.nixos.damx
-    self.modules.nixos.ollama
+    # self.modules.nixos.ollama # heavy build; uncomment to enable local LLM
     self.modules.nixos.howdy
     self.modules.nixos.ultimate2
   ];
