@@ -44,11 +44,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797535483,
-        "narHash": "sha256-o4yxP2endS430GWHcFK8PGME2fZo9Yv9XyZ35rAO7dU=",
+        "lastModified": 1797539662,
+        "narHash": "sha256-0HjBOvslw61R310pMc3JoB5Am1VP51jrTL5pPYULfIg=",
         "owner": "gabrielzschmitz",
         "repo": "dwm",
-        "rev": "fd0a460522419c2a8f54557f76cb3f458cd23357",
+        "rev": "ae2405731976ea8561e1b247aa2e380a0e01ff2b",
         "type": "github"
       },
       "original": {
