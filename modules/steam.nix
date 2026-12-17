@@ -33,6 +33,7 @@
         };
       };
 
+      programs.gamescope.enable = true;
       programs.gamemode.enable = true;
 
       # picom only unredirects windows that cover the whole X screen. With two
