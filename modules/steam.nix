@@ -46,7 +46,7 @@
       programs.gamemode.settings.general.pin_cores = false;
 
       programs.gamemode.settings.custom = {
-        start = "${pkgs.procps}/bin/pkill -x ricom";
+        start = "${pkgs.procps}/bin/pkill ricom";
         end = "${pkgs.ricom}/bin/ricom --config $HOME/.config/ricom/ricom.toml";
       };
     };
