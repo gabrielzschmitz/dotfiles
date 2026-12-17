@@ -20,13 +20,14 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "ricom";
-  version = "0-unstable-2026-03-17";
+  version = "0.1.0-tag-animation";
 
+  # Dwm tag-switch animation support lives in our ricom fork branch.
   src = fetchFromGitHub {
-    owner = "tralireza";
+    owner = "gabrielzschmitz";
     repo = "ricom";
-    rev = "2bbf96c2e6a65ec055fef0bd9660718009acf5e9";
-    hash = "sha256-DnCGx07tmfwPt0AlDDy4NLrUu2vstnUzFf/w5reVFzo=";
+    rev = "86e5bd96d9ff58493e892b6f132da522f0177fd4";
+    hash = "sha256-R40grdzvsmIxghZFDVKJBnxAzIpp4MVdqZfd8398QV0=";
   };
 
   cargoHash = "sha256-dGsX6/J3lxxJVpf0EPzrp2kXzn1oKFdGrkfWocRlR0I=";
@@ -55,7 +56,7 @@ rustPlatform.buildRustPackage rec {
   # Upstream bakes build.info via include_str! (git stamp generated out-of-band).
   # Provide deterministic stamp for nix build (no git).
   postPatch = ''
-    printf '%s %s\n' "${src.rev}" "nix" > build.info
+    printf '%s %s\n' "tag-animation" "nix" > build.info
   '';
 
   postFixup = ''

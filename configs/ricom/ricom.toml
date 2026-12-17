@@ -74,6 +74,21 @@ scale_from = 0.95
 wobble_spring = 1500.0
 wobble_friction = 75.0
 
+# Dwm tag/workspace switches have separate directions from move wobble.
+[anim.tag_in]
+duration = 0.08
+blocks = [
+  { block = "opacity", easing = "ease-out" },
+  { block = "translate", edge = "top", easing = "ease-out" },
+]
+
+[anim.tag_out]
+duration = 0.08
+blocks = [
+  { block = "opacity", easing = "ease-in" },
+  { block = "translate", edge = "top", easing = "ease-in" },
+]
+
 
 # ============================================================================
 # FPS HUD
