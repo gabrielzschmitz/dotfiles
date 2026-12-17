@@ -68,8 +68,8 @@ close = "minimize"
 show = "fade"
 hide = "fade"
 move = "wobble"
-duration = 0.001
-scale_from = 0.98
+duration = 0.1
+scale_from = 0.95
 # Wobble: very snappy settle for 240Hz.
 wobble_spring = 1500.0
 wobble_friction = 75.0
