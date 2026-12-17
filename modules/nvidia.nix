@@ -13,7 +13,7 @@
       nvidiaSettings = true;
 
       # The full composition pipeline copies every frame instead of letting the
-      # display scan it out directly. picom already composites, so this only
+      # display scan it out directly. ricom already composites, so this only
       # adds a frame of input latency on HDMI-0.
       forceFullCompositionPipeline = false;
 

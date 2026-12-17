@@ -41,7 +41,7 @@
     # Show how many notifications are hidden by notification_limit.
     indicate_hidden = no
 
-    # Window opacity in percent; requires a running compositor (picom).
+    # Window opacity in percent; requires a running compositor (ricom).
     transparency = 12
 
     # Separator line and inner padding.

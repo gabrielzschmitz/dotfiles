@@ -1,0 +1,301 @@
+# ============================================================================
+# Backend
+# ============================================================================
+
+# "gl" (EGL + OpenGL) | "xrender" (no GL, fewer effects)
+backend = "gl"
+
+# Repaint only what changed (buffer-age partial repaint).
+use_damage = true
+
+# Unredirect lone fullscreen window for direct page-flip.
+unredir = true
+
+# Composite background colour (RGB), seen where no window or wallpaper covers.
+background = [0.05, 0.05, 0.07]
+
+# Window corner radius in px (0 = square).
+corner_radius = 0.0
+
+# Default opacity for windows with no rule/_NET_WM_WINDOW_OPACITY.
+# Picom: active-opacity 0.925, inactive-opacity 0.9.
+default_opacity = 0.925
+
+
+# ============================================================================
+# Shadows
+# ============================================================================
+
+[shadow]
+enabled = false
+radius = 12.0
+strength = 0.45
+min_size = 24
+
+
+# ============================================================================
+# Blur
+# ============================================================================
+
+[blur]
+# Picom-like frost, tuned lighter for 240Hz (3648x1080).
+enabled = true
+passes = 1
+radius = 2.0
+
+
+# ============================================================================
+# Dim
+# ============================================================================
+
+[dim]
+# Approx picom inactive-opacity (0.9) vs active-opacity (0.925).
+# Ricom has no active/inactive opacity split; dim unfocused slightly.
+# 0.925 * (1 - 0.027) ~= 0.90
+enabled = true
+strength = 0.027
+focus = "ewmh"
+
+
+# ============================================================================
+# Animations
+# ============================================================================
+
+[anim]
+# Fast, short animations (low compositor cost).
+open = "pop"
+close = "minimize"
+show = "fade"
+hide = "fade"
+move = "wobble"
+duration = 0.001
+scale_from = 0.98
+# Wobble: very snappy settle for 240Hz.
+wobble_spring = 1500.0
+wobble_friction = 75.0
+
+
+# ============================================================================
+# FPS HUD
+# ============================================================================
+
+[fps]
+enabled = false
+hotkey = "Alt+P"
+corner = "top-right"
+graph = true
+display = true
+scale = 1.0
+auto_move = true
+auto_move_interval = 300.0
+auto_move_duration = 0.6
+auto_move_avoid = []
+
+
+# ============================================================================
+# Font
+# ============================================================================
+
+[font]
+# HM replaces this with ${pkgs.sfmono-nerd-font} store path on rebuild.
+path = "/nix/store/y49z95xbq8s2g3f99fvd4p6vc10my5ln-sfmono-nerd-font-2.0/share/fonts/opentype/SFMonoNerdFont/SFMonoNerdFont-Regular.otf"
+size = 1.0
+outline_width = 1.0
+outline_color = [0.0, 0.0, 0.0]
+shadow_offset = 0.0
+shadow_color = [0.0, 0.0, 0.0]
+outline_style = "around"
+
+
+# ============================================================================
+# Window rules
+# ============================================================================
+# Match picom opacity-rule (fixed opacity; inactive-opacity-override=false).
+
+[[rule]]
+match = { class = "slop" }
+opacity = 1.0
+blur = false
+dim = false
+shadow = false
+above = true
+unredir = false
+
+[[rule]]
+match = { class = "maim" }
+opacity = 1.0
+blur = false
+dim = false
+shadow = false
+above = true
+unredir = false
+
+[[rule]]
+match = { class = "Chromium" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "zen-beta" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "obs" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "Nsxiv" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "Inkscape" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "Gimp" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "retroarch" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "Gnome-mplayer" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "Dunst" }
+opacity = 1.0
+blur = false
+dim = false
+
+[[rule]]
+match = { class = "mpv" }
+opacity = 1.0
+blur = false
+dim = false
+shadow = false
+
+[[rule]]
+match = { class = "tray" }
+opacity = 1.0
+blur = false
+dim = false
+open = "none"
+close = "none"
+show = "none"
+hide = "none"
+move = "none"
+
+[[rule]]
+match = { class = "dwmsystray" }
+opacity = 1.0
+blur = false
+dim = false
+open = "none"
+close = "none"
+show = "none"
+hide = "none"
+move = "none"
+
+[[rule]]
+match = { class = "org.pwmt.zathura" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "VSCodium" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "Tomato.C" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "dwm" }
+opacity = 0.95
+dim = false
+open = "none"
+close = "none"
+show = "none"
+hide = "none"
+move = "none"
+
+[[rule]]
+match = { class = "Signal" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "Xarchiver" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "Dragon-drop" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "Pinentry-gtk-2" }
+opacity = 0.95
+dim = false
+
+[[rule]]
+match = { class = "dmenu" }
+opacity = 0.90
+dim = false
+
+[[rule]]
+match = { class = "pinentry-dmenu" }
+opacity = 0.90
+dim = false
+
+[[rule]]
+match = { window_type = "dock" }
+shadow = false
+open = "none"
+close = "none"
+show = "none"
+hide = "none"
+move = "none"
+
+[[rule]]
+match = { class = "stalonetray" }
+opacity = 1.0
+blur = false
+dim = false
+open = "none"
+close = "none"
+show = "none"
+hide = "none"
+move = "none"
+
+[[rule]]
+match = { class = "trayer" }
+opacity = 1.0
+blur = false
+dim = false
+open = "none"
+close = "none"
+show = "none"
+hide = "none"
+move = "none"
+

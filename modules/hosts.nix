@@ -47,7 +47,7 @@ in
       boot.kernelParams = [ "video=Virtual-1:1920x1080@60" ];
 
       my.display = {
-        picom = {
+        ricom = {
           enable = false;
           backend = "xrender";
         };
@@ -90,9 +90,9 @@ in
       powerManagement.cpuFreqGovernor = "performance";
 
       my.display = {
-        picom = {
+        ricom = {
           enable = true;
-          backend = "glx";
+          backend = "gl";
         };
 
         # Default discrete-GPU mode: the external monitor is driven directly by

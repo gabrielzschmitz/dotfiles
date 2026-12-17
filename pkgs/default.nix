@@ -23,4 +23,6 @@ final: prev: {
   boomer = final.callPackage ./boomer { };
 
   ultimate2 = final.callPackage ./8bitdo-ultimate2 { };
+
+  ricom = final.callPackage ./ricom { };
 }

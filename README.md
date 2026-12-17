@@ -257,7 +257,7 @@ generations, collects garbage, then switches the current host.
 | flake-parts                                       | Modular flake outputs and per-system settings                 |
 | import-tree                                       | Automatic module discovery under `modules/`                   |
 | Home Manager                                      | User packages, programs, and shell configuration              |
-| `vm` host                                         | QEMU guest with SPICE agents; picom disabled by default       |
+| `vm` host                                         | QEMU guest with SPICE agents; ricom disabled by default       |
 | `machine` host                                    | Acer PHN16S-71 with PRIME offload, Steam, and DAMX            |
 | [dwm](https://github.com/gabrielzschmitz/dwm)     | Dynamic window manager                                        |
 | [st](https://github.com/gabrielzschmitz/st)       | Simple terminal                                               |
@@ -499,7 +499,7 @@ Then select Limine manually from the firmware boot menu (F12) if necessary.
 │   ├── nvim/init.lua             # Neovim configuration
 │   ├── fish/prompt.fish          # Shared fish prompt
 │   ├── dunst/dunstrc             # Dunst notification configuration
-│   ├── picom/picom.conf          # Picom compositor configuration
+│   ├── ricom/ricom.toml          # ricom compositor configuration
 │   └── Xresources                # X resources (fonts, colors, st)
 └── .gitignore
 ```

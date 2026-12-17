@@ -144,26 +144,25 @@
             fi
           '';
 
-      startPicom = lib.optionalString config.my.display.picom.enable ''
-        ${pkgs.picom}/bin/picom -b --config "$HOME/.config/picom/picom.conf" &
+      startRicom = lib.optionalString config.my.display.ricom.enable ''
+        ${pkgs.ricom}/bin/ricom --config "$HOME/.config/ricom/ricom.toml" &
       '';
     in
     {
       options.my.display = {
-        picom.enable = lib.mkOption {
+        ricom.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
-          description = "Whether to start the picom compositor in the X session.";
+          description = "Whether to start the ricom compositor in the X session.";
         };
 
-        picom.backend = lib.mkOption {
+        ricom.backend = lib.mkOption {
           type = lib.types.enum [
+            "gl"
             "xrender"
-            "glx"
-            "egl"
           ];
-          default = "xrender";
-          description = "Rendering backend used by picom.";
+          default = "gl";
+          description = "Rendering backend used by ricom.";
         };
 
         framebuffer = lib.mkOption {
@@ -322,9 +321,9 @@
               ${pkgs.xrandr}/bin/xrandr --output HDMI-1-0 --auto 2>/dev/null || true
               ${xrandrPrimary}
 
-              # Start picom after the layout exists so it picks up the final
+              # Start ricom after the layout exists so it picks up the final
               # screen size instead of the pre-xrandr framebuffer.
-              ${startPicom}
+              ${startRicom}
               ${pkgs.xwallpaper}/bin/xwallpaper --zoom "${config.my.wallpaper}" &
 
               ${dwm}/bin/dwm-bar &
@@ -347,11 +346,17 @@
       ...
     }:
     let
-      picomConfig =
+      ricomConfig =
         lib.replaceStrings
-          [ ''backend = "xrender";'' ]
-          [ ''backend = "${osConfig.my.display.picom.backend}";'' ]
-          (builtins.readFile ../configs/picom/picom.conf);
+          [
+            ''backend = "gl"''
+            ''path = "/run/current-system/sw/share/fonts/opentype/SFMonoNerdFont/SFMonoNerdFont-Regular.otf"''
+          ]
+          [
+            ''backend = "${osConfig.my.display.ricom.backend}"''
+            ''path = "${pkgs.sfmono-nerd-font}/share/fonts/opentype/SFMonoNerdFont/SFMonoNerdFont-Regular.otf"''
+          ]
+          (builtins.readFile ../configs/ricom/ricom.toml);
     in
     {
       home.packages = with pkgs; [
@@ -359,7 +364,7 @@
         xrandr
         xinit
         xrdb
-        picom
+        ricom
       ];
 
       home.activation.createStateDirs = config.lib.dag.entryAfter [ "writeBoundary" ] ''
@@ -368,6 +373,6 @@
 
       home.file.".config/X11/Xresources".source = ../configs/Xresources;
       home.file.".config/X11/xcompose".source = ../configs/X11/xcompose;
-      home.file.".config/picom/picom.conf".text = picomConfig;
+      home.file.".config/ricom/ricom.toml".text = ricomConfig;
     };
 }
