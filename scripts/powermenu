@@ -9,8 +9,8 @@
 # Available actions:
 #   Lock       Lock the current session.
 #   Logout     Log out of the current window manager session.
-#   Suspend    Suspend the system.
 #   Hibernate  Hibernate the system.
+#   Screen Off Turn off all screens until input resumes them.
 #   Reboot     Reboot the system.
 #   Poweroff   Power off the system.
 #   Cancel     Exit without performing an action.
@@ -26,16 +26,16 @@ DMENU="${DMENU:-dmenu}"
 ICON_PROMPT='󰐦'
 ICON_LOCK='󰌾'
 ICON_LOGOUT='󰍃'
-ICON_SUSPEND='󰤄'
 ICON_HIBERNATE='󰒲'
+ICON_SCREEN_OFF='󰶐'
 ICON_REBOOT='󰜉'
 ICON_POWEROFF='󰐥'
 
 # Build menu labels once for both display and selection dispatch.
 OPTION_LOCK="$ICON_LOCK  Lock"
 OPTION_LOGOUT="$ICON_LOGOUT  Logout"
-OPTION_SUSPEND="$ICON_SUSPEND  Suspend"
 OPTION_HIBERNATE="$ICON_HIBERNATE  Hibernate"
+OPTION_SCREEN_OFF="$ICON_SCREEN_OFF  Screen Off"
 OPTION_REBOOT="$ICON_REBOOT  Reboot"
 OPTION_POWEROFF="$ICON_POWEROFF  Poweroff"
 
@@ -71,11 +71,11 @@ show_menu() {
   printf '%s\n' \
     "$OPTION_LOCK" \
     "$OPTION_LOGOUT" \
-    "$OPTION_SUSPEND" \
     "$OPTION_HIBERNATE" \
+    "$OPTION_SCREEN_OFF" \
     "$OPTION_REBOOT" \
     "$OPTION_POWEROFF" \
-    | "$DMENU" -i -l 7 -p "$ICON_PROMPT "
+    | "$DMENU" -i -l 6 -p "$ICON_PROMPT "
 }
 
 # Lock the session with slock, falling back to betterlockscreen.
@@ -103,10 +103,9 @@ log_out() {
   pkill -x dwm
 }
 
-# Run the selected suspend, hibernate, reboot, or poweroff operation.
+# Run the selected hibernate, reboot, or poweroff operation.
 run_power_action() {
   case "$1" in
-    "$OPTION_SUSPEND") exec systemctl suspend ;;
     "$OPTION_HIBERNATE") exec systemctl hibernate ;;
     "$OPTION_REBOOT") exec systemctl reboot ;;
     "$OPTION_POWEROFF") exec systemctl poweroff ;;
@@ -118,8 +117,10 @@ handle_selection() {
   case "$1" in
     "$OPTION_LOCK") lock_screen ;;
     "$OPTION_LOGOUT") log_out ;;
-    "$OPTION_SUSPEND" | "$OPTION_HIBERNATE" | "$OPTION_REBOOT" | \
-      "$OPTION_POWEROFF")
+    "$OPTION_SCREEN_OFF")
+      exec xset dpms force off
+      ;;
+    "$OPTION_HIBERNATE" | "$OPTION_REBOOT" | "$OPTION_POWEROFF")
       run_power_action "$1"
       ;;
     *)

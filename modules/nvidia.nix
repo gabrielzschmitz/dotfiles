@@ -11,6 +11,7 @@
 
       modesetting.enable = true;
       nvidiaSettings = true;
+      powerManagement.enable = true;
 
       # The full composition pipeline copies every frame instead of letting the
       # display scan it out directly. ricom already composites, so this only

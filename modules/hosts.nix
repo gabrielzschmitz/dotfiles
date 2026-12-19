@@ -89,6 +89,32 @@ in
       ];
       powerManagement.cpuFreqGovernor = "performance";
 
+      services.logind.settings.Login = {
+        HandleLidSwitch = "ignore";
+        HandleLidSwitchExternalPower = "ignore";
+        HandleLidSwitchDocked = "ignore";
+      };
+
+      services.acpid = {
+        enable = true;
+        handlers.lid = {
+          event = "button/lid.*";
+          action = ''
+            case "$1" in
+              *close*)
+                ${pkgs.util-linux}/bin/runuser -u gabrielzschmitz -- \
+                  ${pkgs.coreutils}/bin/env \
+                  DISPLAY=:0 \
+                  XAUTHORITY=/home/gabrielzschmitz/.local/state/xauth/xauthority \
+                  ${pkgs.xset}/bin/xset dpms force off
+                ;;
+            esac
+          '';
+        };
+      };
+
+      boot.resumeDevice = "/dev/disk/by-uuid/b3933bed-ab70-4943-9cb0-c1e8b6de6877";
+
       my.display = {
         ricom = {
           enable = true;
