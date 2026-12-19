@@ -147,9 +147,23 @@
       startRicom = lib.optionalString config.my.display.ricom.enable ''
         ${pkgs.ricom}/bin/ricom --config "$HOME/.config/ricom/ricom.toml" &
       '';
+
+      runInXSession = command: ''
+        ${pkgs.util-linux}/bin/runuser -u gabrielzschmitz -- \
+          ${pkgs.coreutils}/bin/env \
+          DISPLAY=:0 \
+          XAUTHORITY=/home/gabrielzschmitz/.local/state/xauth/xauthority \
+          ${pkgs.runtimeShell} -c ${lib.escapeShellArg command}
+      '';
     in
     {
       options.my.display = {
+        lidSwitch.enable = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+          description = "Turn off display outputs on lid close and restore layout on lid open.";
+        };
+
         ricom.enable = lib.mkOption {
           type = lib.types.bool;
           default = true;
@@ -191,6 +205,29 @@
       };
 
       config = {
+        services.logind.settings.Login = lib.mkIf config.my.display.lidSwitch.enable {
+          HandleLidSwitch = "ignore";
+          HandleLidSwitchExternalPower = "ignore";
+          HandleLidSwitchDocked = "ignore";
+        };
+
+        services.acpid = lib.mkIf config.my.display.lidSwitch.enable {
+          enable = true;
+          handlers.lid = {
+            event = "button/lid.*";
+            action = ''
+              case "$1" in
+                *close*)
+                  ${runInXSession "${pkgs.xset}/bin/xset dpms force off"}
+                  ;;
+                *open*)
+                  ${runInXSession "${pkgs.xset}/bin/xset dpms force on"}
+                  ;;
+              esac
+            '';
+          };
+        };
+
         # X11 and DWM
         services.xserver = {
           enable = true;
