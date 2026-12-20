@@ -11,6 +11,7 @@
 #   Logout     Log out of the current window manager session.
 #   Hibernate  Hibernate the system.
 #   Screen Off Turn off all screens until input resumes them.
+#   Idle Off   Toggle automatic screen-off after inactivity.
 #   Reboot     Reboot the system.
 #   Poweroff   Power off the system.
 #   Cancel     Exit without performing an action.
@@ -28,6 +29,7 @@ ICON_LOCK='󰌾'
 ICON_LOGOUT='󰍃'
 ICON_HIBERNATE='󰒲'
 ICON_SCREEN_OFF='󰶐'
+ICON_IDLE_OFF='󰖔'
 ICON_REBOOT='󰜉'
 ICON_POWEROFF='󰐥'
 
@@ -36,12 +38,41 @@ OPTION_LOCK="$ICON_LOCK  Lock"
 OPTION_LOGOUT="$ICON_LOGOUT  Logout"
 OPTION_HIBERNATE="$ICON_HIBERNATE  Hibernate"
 OPTION_SCREEN_OFF="$ICON_SCREEN_OFF  Screen Off"
+OPTION_IDLE_OFF_ON="$ICON_IDLE_OFF  Disable Idle Screen Off"
+OPTION_IDLE_OFF_OFF="$ICON_IDLE_OFF  Enable Idle Screen Off"
 OPTION_REBOOT="$ICON_REBOOT  Reboot"
 OPTION_POWEROFF="$ICON_POWEROFF  Poweroff"
 
 # Print the supported command-line syntax.
 usage() {
   printf 'Usage: powermenu [--help]\n'
+}
+
+# Check whether X11 DPMS will turn screens off after inactivity.
+idle_screen_off_enabled() {
+  state=$(xset q 2>/dev/null) || return 1
+  printf '%s\n' "$state" | grep -q 'DPMS is Enabled' &&
+    printf '%s\n' "$state" | grep -Eq 'Off:[[:space:]]*[1-9][0-9]*'
+}
+
+# Set menu label to the action that reverses current idle-screen behavior.
+set_idle_screen_off_option() {
+  if idle_screen_off_enabled; then
+    OPTION_IDLE_OFF="$OPTION_IDLE_OFF_ON"
+  else
+    OPTION_IDLE_OFF="$OPTION_IDLE_OFF_OFF"
+  fi
+}
+
+# Toggle automatic DPMS screen-off without changing lid-close screen-off.
+toggle_idle_screen_off() {
+  xset s off
+  if idle_screen_off_enabled; then
+    xset dpms 0 0 0
+  else
+    xset +dpms
+    xset dpms 0 0 600
+  fi
 }
 
 # Accept help only; reject every other option and positional argument.
@@ -73,9 +104,10 @@ show_menu() {
     "$OPTION_LOGOUT" \
     "$OPTION_HIBERNATE" \
     "$OPTION_SCREEN_OFF" \
+    "$OPTION_IDLE_OFF" \
     "$OPTION_REBOOT" \
     "$OPTION_POWEROFF" \
-    | "$DMENU" -i -l 6 -p "$ICON_PROMPT "
+    | "$DMENU" -i -l 7 -p "$ICON_PROMPT "
 }
 
 # Lock the session with slock, falling back to betterlockscreen.
@@ -120,6 +152,9 @@ handle_selection() {
     "$OPTION_SCREEN_OFF")
       exec xset dpms force off
       ;;
+    "$OPTION_IDLE_OFF_ON" | "$OPTION_IDLE_OFF_OFF")
+      toggle_idle_screen_off
+      ;;
     "$OPTION_HIBERNATE" | "$OPTION_REBOOT" | "$OPTION_POWEROFF")
       run_power_action "$1"
       ;;
@@ -133,6 +168,7 @@ handle_selection() {
 # Validate arguments, show the menu, and execute the chosen operation.
 main() {
   parse_args "$@"
+  set_idle_screen_off_option
   choice=$(show_menu) || exit 0
   handle_selection "$choice"
 }

@@ -323,6 +323,10 @@
               # setxkbmap resets autorepeat to the X defaults (660 ms, 25 Hz),
               # so the repeat rate must be applied after it, not before.
               ${pkgs.xset}/bin/xset r rate 300 50 &
+              # Turn screens off after ten idle minutes; powermenu can disable this.
+              ${pkgs.xset}/bin/xset s off
+              ${pkgs.xset}/bin/xset +dpms
+              ${pkgs.xset}/bin/xset dpms 0 0 600
 
               ${pkgs.dunst}/bin/dunst &
               ${pkgs.networkmanagerapplet}/bin/nm-applet &
