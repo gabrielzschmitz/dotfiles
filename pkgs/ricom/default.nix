@@ -31,7 +31,6 @@ rustPlatform.buildRustPackage rec {
   };
 
   cargoHash = "sha256-dGsX6/J3lxxJVpf0EPzrp2kXzn1oKFdGrkfWocRlR0I=";
-
   nativeBuildInputs = [
     pkg-config
     makeWrapper
@@ -57,6 +56,10 @@ rustPlatform.buildRustPackage rec {
   # Provide deterministic stamp for nix build (no git).
   postPatch = ''
     printf '%s %s\n' "capture-target" "nix" > build.info
+  '';
+
+  postInstall = ''
+    cargo install --offline --locked --path crates/ricomctl --root "$out"
   '';
 
   postFixup = ''
