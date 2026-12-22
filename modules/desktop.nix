@@ -156,6 +156,8 @@
         butterfly
       ];
 
+      home.file.".local/bin/maim".source = "${maimCapture}/bin/maim";
+
       home.activation.configureInkscapePreferences = config.lib.dag.entryAfter [ "writeBoundary" ] ''
         mkdir -p "$HOME/.local/share/themes"
         if [ ! -e "$HOME/.local/share/themes/OneDarkTheme" ] || [ -L "$HOME/.local/share/themes/OneDarkTheme" ]; then
