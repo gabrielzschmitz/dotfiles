@@ -36,6 +36,8 @@
       programs.gamescope.enable = true;
       programs.gamemode.enable = true;
 
+      environment.systemPackages = [ pkgs.mangohud ];
+
       # ricom only unredirects windows that cover the whole X screen. With two
       # monitors the screen is 3648x1080, so a fullscreen game on one output
       # is never unredirected and every frame goes through the compositor.

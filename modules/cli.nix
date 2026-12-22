@@ -40,5 +40,6 @@
       ];
 
       xdg.configFile."gdu/gdu.yaml".source = ../configs/gdu/gdu.yaml;
+      xdg.configFile."MangoHud/MangoHud.conf".source = ../configs/MangoHud/MangoHud.conf;
     };
 }
