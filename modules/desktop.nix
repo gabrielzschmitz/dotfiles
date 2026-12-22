@@ -37,6 +37,7 @@
         pavucontrol
         brightnessctl
         maim
+        slop
         arandr
 
         # File-related

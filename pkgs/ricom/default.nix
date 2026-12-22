@@ -20,14 +20,14 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "ricom";
-  version = "0.1.0-drag-fix";
+  version = "0.1.0-capture-target";
 
-  # Dwm tag-switch animations and smooth partial-repaint dragging live in our fork.
+  # Dwm tag animations, smooth dragging, and compositor-output screenshots live in our fork.
   src = fetchFromGitHub {
     owner = "gabrielzschmitz";
     repo = "ricom";
-    rev = "14caab6523e64e892d5635777eed430d36b0f1bf";
-    hash = "sha256-U2DfdhSjgDoPov6ljj/1METvxkP12oaKyn83RBkUtn4=";
+    rev = "2428e3d50629e0139a33aece694e6dea5aff5555";
+    hash = "sha256-mxY7/abQnSUdE7CUX1uT2qLjZ4FO/7vhyGnD/iQTQls=";
   };
 
   cargoHash = "sha256-dGsX6/J3lxxJVpf0EPzrp2kXzn1oKFdGrkfWocRlR0I=";
@@ -56,7 +56,7 @@ rustPlatform.buildRustPackage rec {
   # Upstream bakes build.info via include_str! (git stamp generated out-of-band).
   # Provide deterministic stamp for nix build (no git).
   postPatch = ''
-    printf '%s %s\n' "drag-fix" "nix" > build.info
+    printf '%s %s\n' "capture-target" "nix" > build.info
   '';
 
   postFixup = ''
