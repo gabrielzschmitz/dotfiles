@@ -123,21 +123,25 @@ outline_style = "around"
 
 
 # ============================================================================
+# Screenshot exclusion
+# ============================================================================
+# Temporarily unredirect while these processes run so XGetImage-based capture
+# (maim, scrot, import) reads real window pixels instead of the GL overlay.
+# Effects resume automatically when they exit.
+
+[capture]
+enabled = true
+exclude = ["maim", "slop", "scrot", "import"]
+poll_ms = 5
+
+
+# ============================================================================
 # Window rules
 # ============================================================================
 # Match picom opacity-rule (fixed opacity; inactive-opacity-override=false).
 
 [[rule]]
 match = { class = "slop" }
-opacity = 1.0
-blur = false
-dim = false
-shadow = false
-above = true
-unredir = false
-
-[[rule]]
-match = { class = "maim" }
 opacity = 1.0
 blur = false
 dim = false

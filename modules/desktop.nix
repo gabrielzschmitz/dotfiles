@@ -30,174 +30,13 @@
 
   flake.modules.homeManager.desktop =
     { config, pkgs, ... }:
-    let
-      maimCapture = pkgs.writeShellApplication {
-        name = "maim";
-        runtimeInputs = [
-          pkgs.ricom
-          pkgs.slop
-        ];
-        text = ''
-          raw_maim=${pkgs.maim}/bin/maim
-          original_args=("$@")
-
-          # Keep help/version behavior unchanged.
-          for arg in "$@"; do
-            case "$arg" in
-              -h|--help|-v|--version)
-                exec "$raw_maim" "''${original_args[@]}"
-                ;;
-            esac
-          done
-
-          selected=0
-          has_parent=0
-          explicit_window=0
-          window_index=-1
-          window_value=
-          slop_args=()
-          maim_args=()
-          while (($#)); do
-            case "$1" in
-              -s|--select)
-                selected=1
-                shift
-                ;;
-              -i|--window)
-                explicit_window=1
-                window_index=''${#maim_args[@]}+1
-                maim_args+=("$1")
-                shift
-                if (($#)); then
-                  window_value="$1"
-                  maim_args+=("$1")
-                  shift
-                fi
-                ;;
-              --window=*)
-                explicit_window=1
-                window_index=''${#maim_args[@]}
-                window_value="''${1#*=}"
-                maim_args+=("$1")
-                shift
-                ;;
-              -w|--parent|-g|--geometry)
-                has_parent=1
-                maim_args+=("$1")
-                shift
-                if (($#)); then
-                  maim_args+=("$1")
-                  shift
-                fi
-                ;;
-              --parent=*|--geometry=*)
-                has_parent=1
-                maim_args+=("$1")
-                shift
-                ;;
-              -b|--bordersize|-p|--padding|-t|--tolerance|-c|--color|-r|--shader|-n|--nodecorations)
-                slop_args+=("$1")
-                shift
-                if (($#)); then
-                  slop_args+=("$1")
-                  shift
-                fi
-                ;;
-              -l|--highlight|-k|--nokeyboard|-o|--noopengl|-D|--nodrag)
-                slop_args+=("$1")
-                shift
-                ;;
-              -x|--xdisplay)
-                slop_args+=("$1" "$2")
-                maim_args+=("$1" "$2")
-                shift 2
-                ;;
-              --xdisplay=*)
-                slop_args+=("$1")
-                maim_args+=("$1")
-                shift
-                ;;
-              -q|--quiet)
-                slop_args+=("$1")
-                maim_args+=("$1")
-                shift
-                ;;
-              *)
-                maim_args+=("$1")
-                shift
-                ;;
-            esac
-          done
-
-          if ((explicit_window && selected)); then
-            exec "$raw_maim" "''${original_args[@]}"
-          fi
-          if ((explicit_window)); then
-            current_target=$(ricomctl capture-target 2>/dev/null) || current_target=
-            if [[ -z "$window_value" ]]; then
-              if [[ "''${maim_args[window_index]}" == --window=* ]]; then
-                unset "maim_args[$window_index]"
-              else
-                unset "maim_args[$((window_index - 1))]" "maim_args[$window_index]"
-              fi
-              explicit_window=0
-            elif [[ "$window_value" != "$current_target" ]]; then
-              exec "$raw_maim" "''${maim_args[@]}"
-            fi
-          fi
-
-          if ricomctl capture begin 2>/dev/null; then
-            trap 'ricomctl capture end >/dev/null 2>&1 || true' EXIT
-            trap 'exit 130' INT
-            trap 'exit 143' TERM
-          fi
-          if ((explicit_window)); then
-            target=$(ricomctl capture-target 2>/dev/null) || target=
-            if [[ -n "$target" ]]; then
-              if [[ "''${maim_args[window_index]}" == --window=* ]]; then
-                maim_args[window_index]="--window=$target"
-              else
-                maim_args[window_index]="$target"
-              fi
-            fi
-          fi
-
-          if ((selected)); then
-            if ((has_parent)); then
-              "$raw_maim" --select "''${maim_args[@]}"
-              exit $?
-            fi
-            geometry=$(slop "''${slop_args[@]}" -f '%g') || exit $?
-            target=$(ricomctl capture-target 2>/dev/null) || target=
-            if [[ -n "$target" ]]; then
-              "$raw_maim" "''${maim_args[@]}" --window "$target" --parent root --geometry "$geometry"
-            else
-              "$raw_maim" "''${maim_args[@]}" --geometry "$geometry"
-            fi
-            exit $?
-          fi
-
-          if ((explicit_window)); then
-            "$raw_maim" "''${maim_args[@]}"
-            exit $?
-          fi
-          target=$(ricomctl capture-target 2>/dev/null) || target=
-          if [[ -n "$target" ]]; then
-            "$raw_maim" "''${maim_args[@]}" --window "$target"
-          else
-            "$raw_maim" "''${maim_args[@]}"
-          fi
-          exit $?
-        '';
-      };
-    in
     {
       home.packages = with pkgs; [
         # System
         pamixer
         pavucontrol
         brightnessctl
-        maimCapture
+        maim
         slop
         arandr
 
@@ -219,8 +58,6 @@
         qalculate-gtk
         butterfly
       ];
-
-      home.file.".local/bin/maim".source = "${maimCapture}/bin/maim";
 
       home.activation.configureInkscapePreferences = config.lib.dag.entryAfter [ "writeBoundary" ] ''
         mkdir -p "$HOME/.local/share/themes"
