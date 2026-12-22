@@ -30,13 +30,110 @@
 
   flake.modules.homeManager.desktop =
     { config, pkgs, ... }:
+    let
+      maimCapture = pkgs.writeShellApplication {
+        name = "maim";
+        runtimeInputs = [
+          pkgs.ricom
+          pkgs.slop
+        ];
+        text = ''
+          raw_maim=${pkgs.maim}/bin/maim
+
+          # Keep explicit window capture and help/version behavior unchanged.
+          for arg in "$@"; do
+            case "$arg" in
+              -h|--help|-v|--version|-i|--window|--window=*)
+                exec "$raw_maim" "$@"
+                ;;
+            esac
+          done
+
+          selected=0
+          has_parent=0
+          slop_args=()
+          maim_args=()
+          while (($#)); do
+            case "$1" in
+              -s|--select)
+                selected=1
+                shift
+                ;;
+              -w|--parent|-g|--geometry)
+                has_parent=1
+                maim_args+=("$1")
+                shift
+                if (($#)); then
+                  maim_args+=("$1")
+                  shift
+                fi
+                ;;
+              --parent=*|--geometry=*)
+                has_parent=1
+                maim_args+=("$1")
+                shift
+                ;;
+              -b|--bordersize|-p|--padding|-t|--tolerance|-c|--color|-r|--shader|-n|--nodecorations)
+                slop_args+=("$1")
+                shift
+                if (($#)); then
+                  slop_args+=("$1")
+                  shift
+                fi
+                ;;
+              -l|--highlight|-k|--nokeyboard|-o|--noopengl|-D|--nodrag)
+                slop_args+=("$1")
+                shift
+                ;;
+              -x|--xdisplay)
+                slop_args+=("$1" "$2")
+                maim_args+=("$1" "$2")
+                shift 2
+                ;;
+              --xdisplay=*)
+                slop_args+=("$1")
+                maim_args+=("$1")
+                shift
+                ;;
+              -q|--quiet)
+                slop_args+=("$1")
+                maim_args+=("$1")
+                shift
+                ;;
+              *)
+                maim_args+=("$1")
+                shift
+                ;;
+            esac
+          done
+
+          if ((selected)); then
+            if ((has_parent)); then
+              exec "$raw_maim" --select "''${maim_args[@]}"
+            fi
+            geometry=$(slop "''${slop_args[@]}" -f '%g') || exit $?
+            target=$(ricomctl capture-target 2>/dev/null) || target=
+            if [[ -n "$target" ]]; then
+              exec "$raw_maim" "''${maim_args[@]}" --window "$target" --parent root --geometry "$geometry"
+            fi
+            exec "$raw_maim" "''${maim_args[@]}" --geometry "$geometry"
+          fi
+
+          target=$(ricomctl capture-target 2>/dev/null) || target=
+          if [[ -n "$target" ]]; then
+            exec "$raw_maim" "''${maim_args[@]}" --window "$target"
+          fi
+          exec "$raw_maim" "''${maim_args[@]}"
+        '';
+      };
+    in
     {
       home.packages = with pkgs; [
         # System
         pamixer
         pavucontrol
         brightnessctl
-        maim
+        maimCapture
         slop
         arandr
 
