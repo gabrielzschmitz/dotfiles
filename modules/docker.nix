@@ -1,6 +1,10 @@
 { ... }:
 
 {
+  flake.modules.nixos.docker = {
+    virtualisation.docker.enable = true;
+  };
+
   flake.modules.homeManager.docker =
     { pkgs, ... }:
     let

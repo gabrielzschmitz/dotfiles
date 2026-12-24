@@ -9,6 +9,7 @@ let
     boot
     locale
     network
+    docker
     bluetooth
     audio
     packages
