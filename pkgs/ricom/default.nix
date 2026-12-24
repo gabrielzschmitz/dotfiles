@@ -20,14 +20,14 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "ricom";
-  version = "0.1.0-capture-exclude";
+  version = "0.1.0-capture-selector";
 
-  # Dwm tag animations, smooth dragging, and config-driven screenshot exclusion live in our fork.
+  # Dwm tag animations, smooth dragging, and config-driven screenshot capture live in our fork.
   src = fetchFromGitHub {
     owner = "gabrielzschmitz";
     repo = "ricom";
-    rev = "902e0f9809ba9047de287edb2bcbccaadab546d1";
-    hash = "sha256-5LgFkV3aTuPNrf0Vf+5OCwiJXY0a4BT02N4xJaFP3Tc=";
+    rev = "13c8ce6794dd552cf2426a870c240672dcab675a";
+    hash = "sha256-55dMm7XtPdE64fg5jMZF9aHb6gtdGlo4nusP6dW2gGA=";
   };
 
   cargoHash = "sha256-dGsX6/J3lxxJVpf0EPzrp2kXzn1oKFdGrkfWocRlR0I=";
@@ -55,7 +55,7 @@ rustPlatform.buildRustPackage rec {
   # Upstream bakes build.info via include_str! (git stamp generated out-of-band).
   # Provide deterministic stamp for nix build (no git).
   postPatch = ''
-    printf '%s %s\n' "capture-exclude" "nix" > build.info
+    printf '%s %s\n' "capture-selector" "nix" > build.info
   '';
 
   postInstall = ''
