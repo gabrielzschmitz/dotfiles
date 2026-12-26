@@ -115,8 +115,8 @@ show_menu() {
 
 # Lock the session with slock, falling back to betterlockscreen.
 lock_screen() {
-  if command -v slock > /dev/null 2>&1; then
-    exec slock
+  if [ -x /run/wrappers/bin/slock ]; then
+    exec /run/wrappers/bin/slock
   elif command -v betterlockscreen > /dev/null 2>&1; then
     exec betterlockscreen -l
   else

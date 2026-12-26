@@ -329,7 +329,7 @@
               ${pkgs.xset}/bin/xset dpms 0 0 600
               ${pkgs.xautolock}/bin/xautolock \
                 -time 5 \
-                -locker ${inputs.slock.packages.${pkgs.stdenv.hostPlatform.system}.default}/bin/slock \
+                -locker /run/wrappers/bin/slock \
                 -detectsleep &
 
               ${pkgs.dunst}/bin/dunst &
