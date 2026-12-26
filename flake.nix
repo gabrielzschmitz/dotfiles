@@ -27,6 +27,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    slock = {
+      url = "github:gabrielzschmitz/slock";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     pinentry-dmenu = {
       url = "github:gabrielzschmitz/pinentry-dmenu";
       inputs.nixpkgs.follows = "nixpkgs";

@@ -55,7 +55,7 @@ idle_screen_off_enabled() {
     printf '%s\n' "$state" | grep -Eq 'Off:[[:space:]]*[1-9][0-9]*'
 }
 
-# Set menu label to the action that reverses current idle-screen behavior.
+# Set menu label to the action that reverses current idle lock and screen-off behavior.
 set_idle_screen_off_option() {
   if idle_screen_off_enabled; then
     OPTION_IDLE_OFF="$OPTION_IDLE_OFF_ON"
@@ -64,12 +64,15 @@ set_idle_screen_off_option() {
   fi
 }
 
-# Toggle automatic DPMS screen-off without changing lid-close screen-off.
+# Toggle automatic idle locking and DPMS screen-off without changing lid-close behavior.
 toggle_idle_screen_off() {
-  xset s off
   if idle_screen_off_enabled; then
+    xautolock -disable
+    xset s off
     xset dpms 0 0 0
   else
+    xautolock -enable
+    xset s off
     xset +dpms
     xset dpms 0 0 600
   fi

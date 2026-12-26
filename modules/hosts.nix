@@ -23,6 +23,7 @@ let
     home-manager
     st
     dmenu
+    slock
     tomato-c
   ];
 

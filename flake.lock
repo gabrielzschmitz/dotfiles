@@ -250,9 +250,30 @@
         "nix-craftapps": "nix-craftapps",
         "nixpkgs": "nixpkgs_2",
         "pinentry-dmenu": "pinentry-dmenu",
+        "slock": "slock",
         "st": "st",
         "tomato-c": "tomato-c",
         "zen-browser": "zen-browser"
+      }
+    },
+    "slock": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798236657,
+        "narHash": "sha256-pQflo6aMeRCPylh/zBNWmvDBp+tpJBafm8ideHNLUZ0=",
+        "owner": "gabrielzschmitz",
+        "repo": "slock",
+        "rev": "72929eefbeea340fbb27b39ad4847d4cc1ddb15c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "gabrielzschmitz",
+        "repo": "slock",
+        "type": "github"
       }
     },
     "st": {
